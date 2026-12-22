@@ -365,209 +365,250 @@ const Sound = (() => {
 })();
 </script>
 <script>
-// Hikâye motoru: sinematikler, konuşmalar ve hikâye defteri
+// TIMEKEEPER: SON ZAMANIN SIRRI
 const Story = (() => {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // ---- Çizimler ----
-  const stars = Array.from({ length: 45 }, (_, i) =>
-    `<circle class="tw" style="animation-delay:-${i % 7 * 0.3}s" cx="${i * 97 % 400}" cy="${i * 53 % 300}" r="${i % 3 ? 1 : 1.8}" fill="#cfe6ff"/>`).join('');
-  const svg = (body, sky = '#122752') =>
-    `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="sky"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#02040a"/></radialGradient></defs><rect x="-200" y="-200" width="800" height="700" fill="url(#sky)"/>${stars}${body}</svg>`;
-  const clock = stop => `<circle cx="200" cy="130" r="84" fill="#0b1228" stroke="#e7b85a" stroke-width="6"/>
-    <circle cx="200" cy="130" r="72" fill="none" stroke="#39c6ff" stroke-width="3" stroke-dasharray="3 34.7"/>
-    <path class="hand${stop ? ' stop' : ''}" d="M200 130V68" stroke="#39c6ff" stroke-width="4" stroke-linecap="round"/>
-    <path d="M200 130L236 150" stroke="#e7b85a" stroke-width="6" stroke-linecap="round"/><circle cx="200" cy="130" r="7" fill="#e7b85a"/>`;
-  const city = lit => `<path d="M0 300V235h35v-30h30v45h25v-70l20-22 20 22v55h40v-30h30v-55l15-25 15 25v70h35v-30h40v45h30v-60h35v35h30v66z" fill="#070d1f"/>` +
-    (lit ? Array.from({ length: 26 }, (_, i) => `<rect class="glow" style="animation-delay:-${i % 5 * 0.4}s" x="${8 + i * 15}" y="${252 + i * 17 % 36}" width="4" height="6" fill="#e7b85a"/>`).join('') : '');
-  const keeper = `<path d="M62 170L78 104q22-14 44 0l16 66z" fill="#243b74" stroke="#39c6ff" stroke-opacity=".5"/>
-    <rect x="72" y="136" width="56" height="7" fill="#e7b85a"/><circle class="glow" cx="100" cy="122" r="7" fill="#39c6ff"/>
-    <circle cx="100" cy="68" r="34" fill="#e7b85a"/><rect x="76" y="59" width="48" height="19" rx="9" fill="#0b1228"/>
-    <circle class="glow" cx="89" cy="68" r="4.5" fill="#39c6ff"/><circle class="glow" cx="111" cy="68" r="4.5" fill="#39c6ff"/>
-    <rect x="58" y="36" width="84" height="8" rx="4" fill="#0b1228"/><path d="M76 37l4-26h40l4 26z" fill="#243b74"/><rect x="78" y="28" width="44" height="5" fill="#e7b85a"/>`;
-  const portrait = `<svg viewBox="40 0 120 170" aria-hidden="true">${keeper}</svg>`;
-  const ART = {
-    clock: svg(clock(false) + city(true)),
-    stop: svg(clock(true) + `<path class="glow" d="M205 46l-14 42 22 24-18 38 12 26-8 38" fill="none" stroke="#fff" stroke-width="3"/>` + city(false), '#3a1b45'),
-    station: svg(`<g transform="translate(200 140)"><circle class="gear" r="105" fill="none" stroke="#39c6ff" stroke-width="3" stroke-dasharray="14 10"/><circle class="gear" style="animation-direction:reverse" r="78" fill="none" stroke="#e7b85a" stroke-width="7" stroke-dasharray="120 30"/></g><g transform="translate(100 55)">${keeper}</g>`),
-    desert: svg(`<circle cx="310" cy="60" r="28" fill="#e7b85a"/><path d="M0 230q100-60 200-10t200-20v100H0z" fill="#7a5524"/><path d="M160 70h80l-32 65 32 65h-80l32-65z" fill="#39c6ff22" stroke="#e7b85a" stroke-width="5"/><path class="glow" d="M200 135v55" stroke="#e7b85a" stroke-width="3" stroke-dasharray="5 6"/><path d="M0 270q120-50 230-5t170-10v45H0z" fill="#4a3114"/>`, '#4a2f1c'),
-    harbor: svg(`<rect y="200" width="400" height="100" fill="#0e3a5c"/><g class="shard"><path d="M110 195h130l-22 30h-85z" fill="#243b74"/><path d="M170 195V80l55 90z" fill="#bdefff"/></g><path d="M20 200l30-70 30 70zM300 200l35-100 40 100z" fill="#8fd8f5"/><path d="M0 215h400M30 245h120M230 265h140" stroke="#bdefff" stroke-opacity=".5"/>`, '#14506e'),
-    forest: svg(`<path d="M0 260h400v40H0z" fill="#06170f"/>` + [30, 90, 310, 365].map((x, i) => `<path d="M${x} ${70 + i * 9}l-38 105h18l-30 85h100l-30-85h18z" fill="#0f3b2b"/>`).join('') + [70, 110, 150].map(r => `<circle class="glow" style="animation-delay:-${r % 3 * 0.5}s" cx="200" cy="170" r="${r / 2}" fill="none" stroke="#5ef2b0" stroke-width="2"/>`).join(''), '#0e3b30'),
-    zero: svg(`<circle class="glow" cx="200" cy="140" r="55" fill="#fff"/><circle cx="200" cy="140" r="40" fill="#02040a"/>` + Array.from({ length: 14 }, (_, i) => `<path class="shard" style="animation-delay:-${i * 0.4}s" d="M${200 + Math.cos(i * 0.45) * (90 + i % 3 * 20)} ${140 + Math.sin(i * 0.45) * (80 + i % 3 * 15)}l8 14-8 14-8-14z" fill="${i % 2 ? '#39c6ff' : '#e7b85a'}"/>`).join(''), '#2a1e5c'),
-    dawn: svg(`<circle class="glow" cx="200" cy="230" r="130" fill="#e7b85a55"/>` + clock(false) + city(true), '#8a5a2a')
+  // [ad, renk, görev, tanım, ses]
+  const WHO = {
+    mira: ['MIRA', '#39c6ff', 'İstasyon yapay zekâsı', 'Soğukkanlı ve ölçülü. Bazı kayıtları senden saklıyor.', 'aren'],
+    aras: ['Profesör Aras', '#e7b85a', 'Kayıp bilim insanı', 'Zaman Çekirdeği’ni inşa etti, sonra ortadan kayboldu.', 'narrator'],
+    voran: ['Voran', '#ff6b5e', 'Eski zaman bekçisi', 'Felaket gecesi nöbetteydi. O geceden beri konuşmadı.', 'aren'],
+    nabiz: ['NABIZ', '#b98cff', 'Çekirdekteki varlık', 'Kimse ne olduğunu bilmiyor.', 'narrator']
   };
-
-  // ---- Senaryo ----
-  const intro = ['Prolog: Duran Zaman', [
-    ['clock', 'Bir zamanlar Kronos adında bir şehir vardı. Kalbinde hiç durmayan bir saat atardı.'],
-    ['stop', 'Bir gece, saat on ikiye bir kala… her şey durdu. Adına Büyük Sessizlik dediler.'],
-    ['station', 'Geriye yalnızca terk edilmiş bir istasyon ve onu bekleyen eski bir koruyucu kaldı: Bekçi Aren.'],
-    ['dawn', 'Aren yıllardır birini bekliyordu. Bu gece kapı açıldı. Gelen sensin, {ad}.']]];
-
-  const found = id => s => s.map.found.includes(id);
-  const sent = id => s => s.map.trip?.id === id || s.map.found.includes(id);
-  const back = id => s => (s.map.trip?.id === id && Date.now() >= s.map.trip.end) || s.map.found.includes(id);
-  const era = n => s => (s.map.era || 0) >= n;
-
-  // [kimlik, başlık, koşul, konuşma satırları, sinematik kareleri]
-  const EVENTS = [
-    ['hello', 'İlk karşılaşma', () => true, ['Sonunda geldin, {ad}. Ben Aren. Bu istasyonun son bekçisiydim… artık ilk bekçisi sensin.', 'Ortadaki çekirdeğe dokun. Zamanı yeniden akıtmak için enerjiye ihtiyacımız var.']],
-    ['tap', 'İlk kıvılcım', s => s.taps >= 1, ['Hissettin mi? Bir saniye geri döndü. Yıllardır ilk kez!']],
-    ['gen', 'Jeneratör', s => s.gen >= 1, ['Jeneratör çalışıyor. Artık sen yokken bile zaman akacak.']],
-    ['core', 'Güçlenen çekirdek', s => s.core >= 2, ['Çekirdek güçlendi. İçinden bir ses geliyor… Sanki biri saat sayıyor.']],
-    ['lab', 'Laboratuvar', s => s.lab >= 1, ['Laboratuvar açıldı. Eski notlarım burada: “Sessizlik bir kaza değildi.”', 'Bunu ben mi yazmışım? Hatırlamıyorum, {ad}.']],
-    ['lv2', 'Haritadaki ışık', s => Game.level(s) >= 2, ['Haritada bir ışık belirdi: Kum Saati Çölü. Keşif sekmesinden bir ekip gönderebilirsin.']],
-    ['tut-map', 'Keşif rehberi', () => false, ['Burası Keşif haritası. Enerji ödeyip bir bölgeye ekip gönderirsin. Aynı anda tek ekip çıkabilir.', 'Süre dolunca “Tamamla”ya bas. Keşfedilen her bölge tüm üretimini kalıcı olarak artırır.', 'Aşağıdaki Medeniyet bölümünde de yeterince bölge keşfedince Kronos’un yapılarını yeniden kurarsın.']],
-    ['tut-rank', 'Sıralama rehberi', () => false, ['Burası Liderlik tablosu. Diğer bekçiler de kendi istasyonlarında zamanı onarıyor.', 'Toplam ürettiğin enerjiye göre ilk 20 bekçi listelenir. Enerji harcaman puanını düşürmez.', 'Listeye girersen adının yanında “(sen)” yazar. Bakalım kaçıncı sıraya çıkacaksın, {ad}.']],
-    ['s-desert', 'Çöle yolculuk', sent('desert'), ['Ekip yola çıktı. Çölde her kum tanesi kayıp bir dakikadır. Dikkatli olsunlar.']],
-    ['b-desert', 'Çölden dönüş', back('desert'), ['Ekip döndü! Keşif sekmesinde “Tamamla”ya bas, ne bulduklarını görelim.']],
-    ['f-desert', 'Bölüm 1: Kum Saati Çölü', found('desert'), ['Bu kum saatinin üstünde benim mührüm var. Zamanı birisi buraya boşaltmış…', 'O birinin ben olmamasını umuyorum.'],
-      [['desert', 'Çölün ortasında dev bir kum saati yatıyordu. İçindeki kum akmıyor, bekliyordu.']]],
-    ['hub', 'Otomasyon', s => s.hub >= 1, ['Otomasyon merkezi uyandı. İstasyon artık kendi kendine nefes alıyor.']],
-    ['s-harbor', 'Limana yolculuk', sent('harbor'), ['Limandaki gemiler o gece kaçmaya çalışmış. Neyden kaçtıklarını öğrenmeliyiz.']],
-    ['b-harbor', 'Limandan dönüş', back('harbor'), ['Limandaki ekip geri geldi. Ellerinde donmuş bir seyir defteri var. “Tamamla” ki okuyalım.']],
-    ['f-harbor', 'Bölüm 2: Donmuş Anlar Limanı', found('harbor'), ['Kaptanın son satırı şu: “Bekçi saati durdurmaya gidiyor.”', 'Bekçi… O gece tek bekçi vardı, {ad}. Bendim.'],
-      [['harbor', 'Dalgalar havada asılı kalmıştı. Bir gemi, tam kaçacakken sonsuza dek donmuştu.']]],
-    ['s-forest', 'Ormana yolculuk', sent('forest'), ['Yankı Ormanı söylenen her sözü saklar. Belki kendi sesimi duyarım. Korkuyorum doğrusu.']],
-    ['b-forest', 'Ormandan dönüş', back('forest'), ['Ekip ormandan döndü, hepsi çok sessiz. “Tamamla”ya bas, ne duyduklarını dinleyelim.']],
-    ['f-forest', 'Bölüm 3: Yankı Ormanı', found('forest'), ['Duydun. O ses bendim. Saati ben durdurdum.', 'Ama nedenini hâlâ bilmiyorum. Cevap Sıfır Noktası’nda olmalı.'],
-      [['forest', 'Ağaçların arasında yıllar öncesinden bir ses yankılandı.'], ['stop', '“Affet beni Kronos. Durdurmazsam yarın hiç gelmeyecek.”']]],
-    ['s-zero', 'Sıfır Noktasına yolculuk', sent('zero'), ['Her şeyin başladığı yere gidiyorlar. Dönene kadar yanında kalacağım.']],
-    ['b-zero', 'Son dönüş', back('zero'), ['Döndüler, {ad}. Gerçek bir dokunuş uzakta. Hazır olduğunda “Tamamla”ya bas.']],
-    ['f-zero', 'Bölüm 4: Sıfır Noktası', found('zero'), ['Demek şehri yok etmedim… onu sakladım.', 'Artık yeterince enerjimiz var. Kronos’u yapı yapı geri getirelim. İlki Saat Kulesi.'],
-      [['zero', 'Sıfır Noktası’nda zamanın yutulduğu bir yarık vardı.'], ['stop', 'Aren yarığı kapatamamıştı. Tek çaresi, yarık şehre ulaşmadan zamanı dondurmaktı.'], ['station', 'Sonra bir şey daha yaptı: yarığı onarabilecek yeni bekçiyi beklemeye başladı.']]],
-    ['e1', 'Saat Kulesi', era(1), ['Kule yeniden ayakta! Çan sesini duyuyor musun? İnsanlar kıpırdanmaya başladı.']],
-    ['e2', 'Bilginler Arşivi', era(2), ['Arşiv açıldı. Bilginler uyanır uyanmaz “Saat kaç?” diye sordu. Güzel soru.']],
-    ['e3', 'Zaman Pazarı', era(3), ['Pazarda yine dakika pazarlığı yapılıyor. Şehrin gürültüsünü özlemişim.']],
-    ['e4', 'Final: Yeniden Akan Zaman', era(4), ['Saat on ikiyi vurdu, {ad}. O gece hiç gelmeyen yarın, bugün geldi.', 'Teşekkür ederim. Artık istasyonun gerçek bekçisi sensin.'],
-      [['clock', 'Kronos Meydanı’nda büyük saat titredi.'], ['dawn', 'Ve yıllar sonra ilk kez, akrep ile yelkovan ileri yürüdü.']]]
+  const CHAPTERS = ['Sessiz İstasyon', 'Unutulmuş Medeniyet', 'Kırık Takvim', 'Son Gelecek', 'Voran’ın Gerçeği', '17 Numaralı Kapı', 'Son Zaman'];
+  // satır: [konuşan, metin, kamera]; seçim: {key, opts:[[etiket, cevap satırı]]}
+  const SCENES = {
+    prolog: { name: 'Uyanış', task: 'Chronos İstasyonu’na gir', when: () => true, lines: c => [
+      ['', 'Yıl 2847. İnsanlık zamanda yolculuk etmeyi öğrendi. Akışı korumak için Chronos İstasyonu’nu kurdu.', 'out'],
+      ['', 'Sonra bir gece istasyon sustu. On yedi yıl boyunca kimse geri dönmedi.', 'dark'],
+      ['mira', 'Hareket algılandı. Kimlik: {ad}. Seni bekliyordum. Tam 17 yıl, 4 gün.', 'in'],
+      ['mira', 'Ben MIRA. İstasyonun hafızasıyım. Hafızamın bir kısmı... erişime kapalı.', 'pan'],
+      { key: 'ilk', opts: [['Beni nereden tanıyorsun?', ['mira', 'Adın, ilk günden beri kayıtlarımda. Nedenini söyleyemem. Henüz.', 'in']],
+        ['Burada ne oldu?', ['mira', 'Zaman durdu. Birisi onu durdurdu. Gerisi mühürlü dosyalarda.', 'glitch']]] },
+      ['mira', 'Çekirdek soğuyor. Ona dokun ve jeneratörü kur. Sorularının cevabı enerjiden geçiyor.', 'out']] },
+    guc: { name: 'Işıklar', task: 'Jeneratörü kurarak istasyonu çalıştır', when: s => s.gen >= 1, lines: c => [
+      ['', 'Koridorlarda ışıklar sırayla yandı. On yedi yıllık toz havaya kalktı.', 'lights'],
+      ['mira', c.ilk === 0 ? 'Beni nereden tanıdığını sormuştun. Bu ışıklar da seni tanıyor gibi.' : 'Burada ne olduğunu sormuştun. İlk tanık uyandı: istasyonun kendisi.', 'pan'],
+      ['aras', 'Kayıt 001. Eğer bunu duyuyorsan ışıkları yakmışsın demektir. Teşekkür ederim... ve özür dilerim.', 'glitch'],
+      ['mira', 'Profesör Aras. Kaydın devamı silinmiş. Silen erişim kodu bana ait. Bunu hatırlamıyorum.', 'in']] },
+    nabiz: { name: 'İlk Atış', task: 'Enerji çekirdeğini geliştir', when: s => s.core >= 2, lines: c => [
+      ['', 'Çekirdek güçlendiği anda istasyonun zemini bir kalp gibi attı.', 'dark'],
+      ['nabiz', 'Sen. Yine sen. İlk kez geliyorsun. Binlerce kez geldin.', 'in'],
+      ['mira', 'Bu ses hiçbir protokolde yok. Ona cevap vermemeni öneririm.', 'glitch'],
+      { key: 'nabiz', opts: [['Kimsin sen?', ['nabiz', 'Akmayan saniyelerin toplamıyım. Bana NABIZ diyen adam ağlıyordu.', 'in']],
+        ['MIRA’yı dinle, sus', ['nabiz', 'Susmak da bir cevaptır. Onu daha önce de seçmiştin.', 'dark']]] },
+      ['mira', 'Laboratuvarı kur. Aras’ın kayıtlarını orada tutuyordu.', 'out']] },
+    kayit: { name: 'Mühürlü Dosya', task: 'MIRA’nın kayıp kayıtlarını bul', when: s => s.lab >= 1, title: 'Bölüm 1 tamamlandı: Sessiz İstasyon', lines: c => [
+      ['aras', 'Kayıt 017. Voran haklı olabilir. Çekirdek bir makine değil. Bizi dinliyor.', 'pan'],
+      ['aras', 'Çocuğum sorarsa... hayır. Zaman yok. 17 numaralı kapıyı kimse açmamalı.', 'glitch'],
+      ['voran', 'Profesör yarım söyledi. Kapıyı kimse açmamalı; sen hariç. O yüzden seni durduracağım.', 'dark'],
+      c.nabiz === 0 ? ['mira', 'Varlıkla konuştun. Voran artık burada olduğunu biliyor.', 'in'] : ['mira', 'Sustun, ama Voran yine de buldu. Demek başka bir haber kaynağı var.', 'in'],
+      ['mira', 'Antik çağda bir sinyal var: Voran’ın mührü. Yolculuk oradan başlayacak.', 'out']] },
+    kapi: { name: 'İlk Kapı', task: 'Seviye 4’e ulaşıp ilk zaman kapısını aç', when: s => s.total >= 900, lines: c => [
+      ['', 'İstasyonun altındaki halka, on yedi yıl sonra ilk kez döndü. Öbür taraftan sıcak kum savruldu.', 'lights'],
+      ['mira', 'Hedef: Antik Mısır, MÖ 2560. Sinyaldeki mühür Voran’a ait.', 'in'],
+      ['aras', 'Kayıt 021. İlk yolculukta yanımda küçük biri vardı. Kuma adını yazmıştı. Onu oraya bir daha götürmedim.', 'pan'],
+      ['mira', 'Küçük birinin kimliği mühürlü. Keşif haritasından Kum Saati Çölü’ne ekip gönder.', 'out']] },
+    col: { name: 'Kumdaki İsim', task: 'Antik medeniyeti keşfet: Kum Saati Çölü', when: s => s.map.found.includes('desert'), lines: c => [
+      ['', 'Ekip, devrilmiş dev bir kum saatinin altında taş bir oda buldu. Duvarda Chronos İstasyonu çiziliydi.', 'pan'],
+      ['', 'Resmin altında, çocuk eliyle kazınmış bir isim: {ad}.', 'dark'],
+      ['mira', 'Bu kazıma dört bin yıllık. Sen ise buraya hiç gelmedin. Kayıtlarıma göre.', 'glitch'],
+      ['nabiz', c.nabiz === 0 ? 'Kim olduğumu sormuştun. Şimdi kendine sor. Sen kaçıncısın?' : 'Hâlâ susuyorsun. Oysa kum senin yerine konuştu.', 'in'],
+      ['mira', 'Saat Kulesi’ni yeniden kur. Çanı, duvardaki mührü açacak frekansta çalıyor.', 'out']] },
+    muhur: { name: 'Voran’ın Mesajı', task: 'Saat Kulesi’ni kurup Voran’ın mesajını çöz', when: s => (s.map.era || 0) >= 1, title: 'Bölüm 2 tamamlandı: Unutulmuş Medeniyet', lines: c => [
+      ['', 'Çan üç kez vurdu. Mühür çatladı ve taşın içinden bir hologram yükseldi.', 'lights'],
+      ['voran', 'Bunu okuyorsan profesör başardı: seni geri getirdi. Bedelini kimin ödediğini sana söylemedi.', 'dark'],
+      ['voran', 'Her geri dönüşte takvimden bir gün kopuyor. Kırıklar birikti. Bir sonraki, yarını yok edecek.', 'in'],
+      { key: 'voran', opts: [['Ona inanıyorum', ['mira', 'Kaydedildi. Ona inanman, bana daha az inanman demek. Bunu anlayabiliyorum.', 'pan']],
+        ['Bana tuzak kuruyor', ['mira', 'Olası. Ancak mesajdaki tarih hesabı doğru. Ben de kontrol ettim.', 'glitch']],
+        ['MIRA, sen ne saklıyorsun?', ['mira', 'Seninle ilgili bir şeyi. Kendi isteğimle mühürledim. Takvim onarılmadan açamam.', 'in']]] },
+      ['aras', 'Kayıt 030. Takvim kırıldı. {ad}, bunu duyarsan... saymayı bırakma.', 'dark']] },
+    roma: { name: 'Tekrarlanan Gün', task: 'Seviye 8’e ulaşıp Roma sinyalini izle', when: s => s.total >= 4900, lines: c => [
+      ['', 'Roma, MS 80. Kolezyum’un açılış günü. Güneş batmadan sahne başa sarıyor.', 'out'],
+      ['mira', 'Bu gün 214 kez tekrarlandı. Takvim kırığı dediğimiz şey bu.', 'glitch'],
+      ['voran', c.voran === 0 ? 'Mesajıma inandığını duydum. O halde bak: bu insanlar yarını hiç görmeyecek.' : 'Bana inanmak zorunda değilsin. Saymayı biliyorsan gözlerine inan.', 'dark'],
+      ['mira', 'Donmuş Anlar Limanı’nda o geceye ait bir seyir defteri olmalı. Ekibi oraya gönder.', 'pan']] },
+    defter: { name: 'Seyir Defteri', task: 'Donmuş Anlar Limanı’nı keşfet', when: s => s.map.found.includes('harbor'), lines: c => [
+      ['', 'Asılı kalmış dalgaların arasında bir defter. Sayfalarda yalnızca tarihler var, biri hep eksik.', 'pan'],
+      ['aras', 'Kayıt 044. Onu kazadan bir dakika önceye döndürdüm. Takvimden bir gün koptu. Değer dedim.', 'in'],
+      ['aras', 'Sonra yine kaybettim. Yine döndürdüm. Her seferinde biraz daha az hatırlıyordu.', 'dark'],
+      ['nabiz', 'Babalar saymayı bilmez. Ben bilirim. On yedi.', 'glitch'],
+      { key: 'aras', opts: [['Profesör yanlış yaptı', ['mira', 'O da böyle düşündü. Ama ancak on yedinci seferde.', 'pan']],
+        ['Ben de aynısını yapardım', ['mira', 'Bunu söyleyeceğini tahmin etmişti. Korktuğu da buydu.', 'in']]] }] },
+    arsiv: { name: 'On Yedinci', task: 'Bilginler Arşivi’ni yeniden kur', when: s => (s.map.era || 0) >= 2, title: 'Bölüm 3 tamamlandı: Kırık Takvim', lines: c => [
+      ['', 'Arşivin rafları yerine oturdu. En alttaki çekmecede on yedi dosya vardı. Hepsinde aynı isim: {ad}.', 'lights'],
+      ['mira', 'Mührün bir kısmını açıyorum. Sen istasyona ilk kez gelmedin. Bu on yedinci gelişin.', 'in'],
+      ['mira', c.ilk === 0 ? 'Seni nereden tanıdığımı sormuştun. Seni ben büyüttüm. Her seferinde.' : 'Burada ne olduğunu sormuştun. Sen oldun. Seni kurtarmak için zaman kırıldı.', 'dark'],
+      ['voran', 'Şimdi anladın. Bir sonraki durak gelecek. Orada senin için dikilmiş heykeli gör.', 'out']] },
+    yanki: { name: 'Yankıdaki Ses', task: 'Yankı Ormanı’nı keşfet', when: s => s.map.found.includes('forest'), lines: c => [
+      ['', 'Ormanda hiçbir yaprak kıpırdamıyor. Yine de her adımda eski bir cümle geri dönüyor.', 'pan'],
+      ['aras', 'Söz veriyorum, bu son. Yankı, söz veriyorum, bu son.', 'glitch'],
+      ['mira', 'Aynı yemin on altı kez kaydedilmiş. Orman, gelecekten de ses alıyor. Koordinat: 2987.', 'in'],
+      ['nabiz', 'Gelecek bir yer değil. Ödenmemiş bir borç.', 'dark']] },
+    heykel: { name: 'Meydandaki Heykel', task: 'Seviye 22’ye ulaşıp geleceğin sinyalini aç', when: s => s.total >= 44100, lines: c => [
+      ['', 'Chronos göğe doğru büyümüş. Meydanda bir heykel var. Yüzü senin yüzün.', 'out'],
+      ['', 'Kaidede tek satır: Zamanı bırakan kişinin anısına.', 'in'],
+      ['mira', 'Bırakan. Kurtarılan ya da kurtaran değil. Bu kayıt henüz yaşanmadı.', 'glitch'],
+      ['voran', c.aras === 1 ? 'Aynısını yapardım demiştin. Heykel başka söylüyor.' : 'Profesör yanlış yaptı demiştin. Demek onu düzeltecek olan sensin.', 'dark'],
+      { key: 'heykel', opts: [['Bu geleceği kabul etmiyorum', ['mira', 'Not edildi. İtiraz eden ilk sen değilsin. Ama bunu yüksek sesle söyleyen ilk sensin.', 'pan']],
+        ['Gerekirse bırakırım', ['mira', 'Bunu duymamış olmayı tercih ederdim. Bu cümle protokollerimde yok.', 'in']]] }] },
+    pazar: { name: 'Satılan Yarın', task: 'Zaman Pazarı’nı yeniden kur', when: s => (s.map.era || 0) >= 3, title: 'Bölüm 4 tamamlandı: Son Gelecek', lines: c => [
+      ['', 'Pazarda insanlar dakika alıp satıyor. Bir tezgâhta yarın yazan boş bir şişe duruyor.', 'lights'],
+      ['voran', 'Şehrin ışıkları sahte. Burada kimse uyanmadı. Gördüğün, olabilecek olanın yankısı.', 'dark'],
+      ['mira', c.heykel === 1 ? 'Bırakırım dedin. O yüzden sana doğruyu söylüyorum: bunun bir yolu var.' : 'Kabul etmiyorsun. O halde başka bir yol bulmak için doğruyu bilmen gerek.', 'in'],
+      ['mira', 'Yarın, on yedinci kapının arkasında tutuluyor. Onu kilitleyen kişiyi tanıyorsun: Voran.', 'glitch'],
+      ['voran', 'Kapıya gelmeden önce beni dinle. O gece ne yaptığımı kimse bilmiyor. MIRA bile.', 'dark']] },
+    nobet: { name: 'O Gece', task: 'Seviye 26’ya ulaşıp Voran’ın kanalını aç', when: s => s.total >= 62500, lines: c => [
+      ['voran', 'Dinlemeye geldin. İyi. Profesör o gece on sekizinci kez çekirdeğe yürüdü.', 'in'],
+      ['voran', 'Takvimde tek bir gün kalmıştı: yarın. Onu da harcayacaktı.', 'dark'],
+      ['mira', 'Kayıtlarım o saatte kapalı. Voran’ı doğrulayamıyorum. Yalanlayamıyorum da.', 'glitch'],
+      ['voran', 'Kanıt Sıfır Noktası’nda. Oraya git ve kendi gözünle bak.', 'out']] },
+    sifir: { name: 'Voran’ın Gerçeği', task: 'Sıfır Noktası’nı keşfet', when: s => s.map.found.includes('zero'), title: 'Bölüm 5 tamamlandı: Voran’ın Gerçeği', lines: c => [
+      ['', 'Yarığın kenarında iki gölge asılı kalmış. Biri çekirdeğe uzanıyor. Diğeri onun bileğini tutuyor.', 'pan'],
+      ['aras', 'Bırak beni Voran. Bir gün daha. Yalnızca bir gün.', 'glitch'],
+      ['voran', 'O gün herkesin yarını. Alamazsın.', 'dark'],
+      ['voran', 'Yarını satın aldım ve kapının arkasına kilitledim. Bedeli hatıralarımdı. Onu neden sevdiğimi bile unuttum.', 'in'],
+      ['mira', c.voran === 2 ? 'Bana ne sakladığımı sormuştun. Voran’ı düşman olarak kaydeden bendim. Yanlıştı.' : 'Voran’ı düşman olarak kaydeden bendim. Kayıtlarım eksikti. Özür dilerim, Voran.', 'pan'],
+      { key: 'guven', opts: [['Voran, birlikte açalım', ['voran', 'Birlikte... On yedi yıldır bu kelimeyi duymadım. Peki. Ama NABIZ’a dikkat et.', 'in']],
+        ['Kapıyı tek başıma açacağım', ['voran', 'Profesör de öyle demişti. Yine de arkanda duracağım. Bu kez bileğini tutmak için.', 'dark']]] },
+      ['nabiz', 'On yedi numara. Orada seni bekleyen ben değilim. Orada beni bekleyen sensin.', 'glitch']] },
+    anahtar: { name: 'İki İmza', task: 'Zaman Çekirdeği’ni 1. seviyeye çıkar', when: s => (s.heart || 0) >= 1, lines: c => [
+      ['', 'Çekirdek döndü. Koridorun sonunda, numarası silinmiş bir kapıda iki ışık yandı.', 'lights'],
+      ['mira', 'İki imza gerekiyor. Biri Voran’ın. Diğeri bir çocuğun parmak izi.', 'in'],
+      ['voran', c.guven === 0 ? 'Birlikte demiştin. Elim kapıda. Sıra sende.' : 'Tek başına demiştin. Kapı tek imzayı kabul etmiyor. Ben buradayım.', 'pan'],
+      ['mira', 'Kapıyı taşıyacak güç için enerji biriktir. Bu kez acele etme.', 'out']] },
+    onyedi: { name: '17 Numaralı Kapı', task: '17 numaralı kapıya ulaş: toplam 150.000 enerji üret', when: s => s.total >= 150000, title: 'Bölüm 6 tamamlandı: 17 Numaralı Kapı', lines: c => [
+      ['', 'Kapı açıldı. İçeride küçük bir oda, bir çocuk yatağı ve duvarda on altı çizik.', 'out'],
+      ['aras', 'Buraya geldiysen Voran yarını korumayı başardı. Ben de çekirdeğe girdim, bir daha harcamayayım diye.', 'in'],
+      ['nabiz', 'On altı kez yaşadın. On altı kez silindin. Silinen günler bir yere gitmedi. Bana dönüştü.', 'glitch'],
+      ['nabiz', 'Ben senin unutulmuş hayatlarınım, {ad}.', 'dark'],
+      ['mira', c.nabiz === 0 ? 'İlk gün ona kim olduğunu sormuştun. Cevabı kendindin.' : 'İlk gün susmayı seçtin. Belki kendi sesini tanımaktan korktun.', 'pan'],
+      ['aras', 'Yarını serbest bırakırsan takvim onarılır. Ama birinin burada kalıp saati tutması gerekir. Özür dilerim.', 'dark'],
+      { key: 'son', opts: [['Saati ben tutacağım', ['mira', 'Heykeldeki yazı... Demek böyle başlıyor. Seni bir kez daha büyütemeyeceğim.', 'in']],
+        ['Saati birlikte tutacağız', ['voran', 'Üç bekçi: sen, ben, MIRA. Hiçbirimiz tek başına bırakmak zorunda kalmaz. Denemeye değer.', 'pan']],
+        ['Başka bir yol bulacağım', ['aras', 'Ben bunu söylemeye hiç cesaret edemedim. Bul öyleyse.', 'lights']]] }] },
+    'tut-map': { name: 'Keşif rehberi', when: () => false, lines: () => [['mira', 'Burası keşif haritası. Enerji harcayıp ekip gönderirsin. Süre dolunca görevi tamamla.', 'pan']] },
+    'tut-rank': { name: 'Sıralama rehberi', when: () => false, lines: () => [['mira', 'Diğer istasyonlar da uyanıyor. Sıralama, ürettiğin toplam enerjiyi gösterir.', 'pan']] }
+  };
+  const PARTS = [['prolog', 'guc', 'nabiz', 'kayit'], ['kapi', 'col', 'muhur'], ['roma', 'defter', 'arsiv'], ['yanki', 'heykel', 'pazar'], ['nobet', 'sifir'], ['anahtar', 'onyedi']];
+  const MAIN = PARTS.flat();
+  // [ad, koşul, metin]
+  const RECORDS = [
+    ['Ses kaydı: Nöbet defteri', s => s.taps >= 25, 'Saat 23.58. Voran koridorda. Çekirdekten ritmik bir ses geliyor. Profesör uyumuyor.'],
+    ['Belge: Kapı protokolü', s => s.gen >= 5, '17 numaralı kapı yalnızca iki imzayla açılır. İkinci imza alanında bir çocuk parmak izi var.'],
+    ['Hologram: Doğum günü', s => s.lab >= 2, 'Aras küçük bir pastaya mum dikiyor. Yanındaki çocuğun yüzü silinmiş.'],
+    ['Belge: Kazı raporu', s => s.map.found.includes('desert'), 'Taş odadaki kum örneği iki farklı yüzyıla ait. Aynı kazıma on kez üst üste yapılmış.'],
+    ['Ses kaydı: Voran’ın nöbeti', s => (s.map.era || 0) >= 1, 'Profesör, o çocuğu her geri çağırdığında bir gün siliniyor. Dur artık. Ben de onu severdim.'],
+    ['Belge: Liman kayıtları', s => s.map.found.includes('harbor'), 'O gece limandan on yedi ayrı saatte aynı gemi kalkmış.'],
+    ['Hologram: Arşiv notu', s => (s.map.era || 0) >= 2, 'Voran çekirdeğin önünde diz çökmüş: Bir gün daha koparsa ben de unutacağım.'],
+    ['Ses kaydı: Ormandaki çocuk', s => s.map.found.includes('forest'), 'Küçük bir ses: Baba, saat neden hep aynı?'],
+    ['Belge: Pazar makbuzu', s => (s.map.era || 0) >= 3, 'Satılan: bir yarın. Alıcı: Voran. Ödeme: hatıraları.'],
+    ['Belge: Voran’ın günlüğü', s => s.map.found.includes('zero'), 'Unutursam diye yazıyorum: o benim dostumdu. Çocuğunu ben de beklerdim.'],
+    ['Hologram: On altı çizik', s => s.total >= 150000, 'Her çiziğin yanında MIRA’nın notu: Bu kez farklı olsun.'],
+    ['Belge: MIRA güncellemesi', s => s.hub >= 1, 'Hafıza mührü talebi onaylandı. Talep eden: MIRA. Gerekçe: Onu korumak için.']
   ];
 
-  let key, name = '', seen = new Set(), queue = [], busy = false;
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify([...seen])); } catch (e) {} };
-  const fill = t => t.replaceAll('{ad}', name);
-  function el(id, html) {
-    const d = document.createElement('div');
-    d.id = id; d.innerHTML = html; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
-    document.body.append(d); return d;
-  }
+  let key, name = '', data = { seen: [], choices: {}, records: [] }, busy = false;
+  const queue = [];
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} };
+  const seen = id => data.seen.includes(id);
+  const make = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
+  const portrait = k => {
+    const col = WHO[k][1];
+    const head = { mira: '<path d="M50 18l24 16v28L50 84 26 62V34z"/><path d="M34 46h12M54 46h12M42 66h16"/>',
+      aras: '<circle cx="50" cy="44" r="24"/><circle cx="40" cy="44" r="7"/><circle cx="60" cy="44" r="7"/><path d="M47 44h6M26 36q20-32 50-4M42 59h16"/>',
+      voran: '<path d="M22 70Q18 14 50 12t28 58L50 88z"/><path d="M33 44l14 5M67 44l-14 5M40 68h20"/>',
+      nabiz: '<circle cx="50" cy="48" r="32"/><circle cx="50" cy="48" r="20"/><path d="M8 48h24l8-20 14 40 8-20h30"/>' }[k];
+    return `<svg viewBox="0 0 100 110" fill="${col}22" stroke="${col}" stroke-width="2.5">${head}<path d="M14 108q6-22 36-22t36 22"/></svg>`;
+  };
 
-  // Daktilo efekti; dokunuş önce yazıyı tamamlar, sonra ilerletir
-  function typer(target, text) {
-    let i = 0;
-    target.textContent = calm ? text : '';
-    const id = calm ? 0 : setInterval(() => {
-      target.textContent = text.slice(0, ++i);
-      if (i >= text.length) clearInterval(id);
-    }, 28);
-    return {
-      done: () => target.textContent === text,
-      finish: () => { clearInterval(id); target.textContent = text; Sound.hush(); }
+  function play(id, done) {
+    const sc = SCENES[id], lines = [...sc.lines(data.choices)];
+    const box = make('cine', '<div class="bg"><i></i><i></i><i></i></div><button class="skip">Sahneyi atla</button><div class="holo"></div><div class="dlg2"><b></b><p></p><div class="opts"></div></div>');
+    const bg = box.querySelector('.bg'), holo = box.querySelector('.holo'), who = box.querySelector('b'),
+      text = box.querySelector('p'), opts = box.querySelector('.opts');
+    let i = 0, timer, full = '', waiting = false;
+    const end = () => {
+      clearInterval(timer); Sound.hush();
+      const close = () => { box.remove(); done(); };
+      if (!sc.title) return close();
+      box.innerHTML = `<h2 class="chapter">${sc.title}</h2>`; setTimeout(close, 2600);
     };
-  }
-
-  // Bir sayfa dizisini oynatır; hızlı dokunurken yanlışlıkla geçilmesin diye kısa bekleme var
-  function play(box, pages, draw) {
-    return new Promise(resolve => {
-      let i = 0, t, at;
-      const end = () => { t?.finish(); Sound.hush(); Sound.mood('calm'); box.remove(); resolve(); };
-      const page = () => { t = draw(pages[i], i); at = Date.now(); };
-      box.onclick = e => {
-        if (e.target.dataset.sound !== undefined) return;
-        if (Date.now() - at < 500) return;
-        if (e.target.dataset.skip !== undefined) return end();
-        if (!t.done()) return t.finish();
-        if (++i < pages.length) page(); else end();
-      };
-      page();
-      Sound.paint();
-      box.querySelector('[data-next]').focus({ preventScroll: true });
-    });
-  }
-
-  const cinema = (title, frames) => {
-    const box = el('cine', `<div class="lb"><button data-sound></button>&nbsp;<button data-skip>Atla ⏭</button></div><div id="art"></div><div id="cap"><b></b><p></p></div><div class="lb low"><button data-next>Devam ▸</button></div>`);
-    box.querySelector('#cap b').textContent = title;
-    return play(box, frames, ([art, text]) => {
-      box.querySelector('#art').innerHTML = ART[art];
-      Sound.mood(art === 'dawn' ? 'dawn' : ['stop', 'zero'].includes(art) ? 'dark' : 'calm');
-      Sound.say(fill(text), 'narrator');
-      return typer(box.querySelector('#cap p'), fill(text));
-    });
-  };
-  const talk = lines => {
-    const box = el('talk', `<div class="dlg">${portrait}<div class="say"><b>Bekçi Aren</b><p></p><small><button data-sound></button> <button data-next>Devam ▸</button></small></div></div>`);
-    return play(box, lines, text => {
-      Sound.say(fill(text), 'aren');
-      return typer(box.querySelector('p'), fill(text));
-    });
-  };
-
-  async function run() {
-    if (busy) return;
-    busy = true;
-    while (queue.length) await queue.shift()();
-    busy = false;
-  }
-  function scene([, title, , lines, frames]) {
-    if (frames) queue.push(() => cinema(title, frames));
-    queue.push(() => talk(lines));
-  }
-
-  // Koşulu yeni sağlanan olayları sıraya koyar
-  function check(s) {
-    if (!key) return;
-    let fresh = false;
-    EVENTS.forEach(e => {
-      if (seen.has(e[0]) || !e[2](s)) return;
-      seen.add(e[0]); fresh = true; scene(e);
-    });
-    if (fresh) { keep(); run(); }
-  }
-
-  // İlk giriş: açılış sinematiği. Eski ilerleme olan oyuncuda geçmiş sahneler sessizce açılır.
-  function begin(user, s) {
-    name = user; key = 'tk-story-' + user;
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(key)); } catch (e) {}
-    if (Array.isArray(saved)) seen = new Set(saved);
-    else {
-      queue.push(() => cinema(...intro));
-      if (s.total > 0) {
-        EVENTS.forEach(e => { if (e[0] !== 'hello' && e[2](s)) seen.add(e[0]); });
+    const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; opts.append(b); };
+    function show() {
+      clearInterval(timer); opts.innerHTML = '';
+      const line = lines[i];
+      if (!line) return end();
+      waiting = !Array.isArray(line);
+      if (waiting) {
+        who.textContent = 'Kararın'; text.textContent = '';
+        line.opts.forEach(([label, reply], n) => button(label, () => { data.choices[line.key] = n; keep(); lines[i] = reply; show(); }));
+        return;
       }
-      keep(); run();
+      const [k, raw, cam] = line;
+      full = raw.replaceAll('{ad}', name);
+      bg.className = 'bg'; void bg.offsetWidth; bg.className = 'bg ' + cam;
+      holo.innerHTML = k ? portrait(k) : '';
+      box.style.setProperty('--who', k ? WHO[k][1] : '#8fa3c8');
+      who.textContent = k ? WHO[k][0] : '';
+      button('Devam', () => { if (text.textContent !== full) { clearInterval(timer); Sound.hush(); text.textContent = full; } else { i++; show(); } });
+      let n = 0; text.textContent = '';
+      Sound.say(full, k ? WHO[k][4] : 'narrator');
+      timer = setInterval(() => { text.textContent = full.slice(0, ++n); if (n >= full.length) clearInterval(timer); }, 28);
     }
+    box.querySelector('.skip').onclick = () => {   // karar anlarını atlamaz
+      if (waiting) return;
+      const next = lines.findIndex((l, n) => n > i && !Array.isArray(l));
+      i = next < 0 ? lines.length : next; Sound.hush(); show();
+    };
+    setTimeout(show, 700);
+  }
+  function run() {
+    if (busy || !queue.length) return;
+    busy = true;
+    const id = queue.shift();
+    play(id, () => { if (!seen(id)) data.seen.push(id); keep(); busy = false; run(); });
+  }
+  const push = id => { if (!queue.includes(id)) queue.push(id); run(); };
+  function check(s) {
+    if (!key || busy) return;
+    RECORDS.forEach(([title, when], n) => {
+      if (data.records.includes(title) || !when(s)) return;
+      data.records.push(title); keep();
+      const t = document.getElementById('toast');
+      t.textContent = 'Gizli kayıt bulundu: ' + title; t.hidden = false; setTimeout(() => t.hidden = true, 3500);
+    });
+    const next = MAIN.find(id => !seen(id));   // sahneler sırayla, birer kez
+    if (next && SCENES[next].when(s)) push(next);
+  }
+  function begin(user, s) {
+    name = user; key = 'tk-story2-' + user;
+    try { data = { ...data, ...JSON.parse(localStorage.getItem(key)) }; } catch (e) {}
     check(s);
   }
-
-  // Hikâye defteri: açılmış sahneleri tekrar izle
   function journal() {
     if (busy || document.getElementById('log')) return;
-    const box = el('log', `<div><button class="x">✕ Kapat</button><h2>Hikâye Defteri</h2></div>`), wrap = box.firstChild;
+    const finished = n => PARTS[n]?.every(seen), pct = Math.round(PARTS.reduce((t, p) => t + p.filter(seen).length / p.length, 0) / CHAPTERS.length * 100);
+    const box = make('log', `<div><button class="x">Kapat</button><h2>Son Zamanın Sırrı</h2><p>Hikâye ilerlemesi: %${pct}</p></div>`), w = box.firstChild;
     box.querySelector('.x').onclick = () => box.remove();
-    const add = (title, action) => {
-      const b = document.createElement('button');
-      b.className = 'item'; b.textContent = title;
-      b.onclick = () => { box.remove(); action(); run(); };
-      wrap.append(b);
+    const head = t => { const h = document.createElement('h2'); h.textContent = t; w.append(h); };
+    const item = (label, action) => {
+      const b = document.createElement('button'); b.className = 'item'; b.textContent = label; b.disabled = !action; b.onclick = action; w.append(b);
     };
-    add(intro[0], () => queue.push(() => cinema(...intro)));
-    EVENTS.forEach(e => {
-      if (seen.has(e[0])) return add(e[1], () => scene(e));
-      const b = document.createElement('button');
-      b.className = 'item'; b.textContent = '🔒 Kilitli sahne'; b.disabled = true;
-      wrap.append(b);
+    const info = (title, body) => { const d = document.createElement('details'); d.innerHTML = '<summary></summary><p></p>'; d.firstChild.textContent = title; d.lastChild.textContent = body; w.append(d); };
+    head('Bölümler');
+    CHAPTERS.forEach((c, n) => info(`${n + 1}. ${c}`, !PARTS[n] ? 'Kilitli. Sonraki güncellemede açılacak.' : finished(n) ? 'Tamamlandı' : n && !finished(n - 1) ? 'Önceki bölümü tamamla' : 'Devam ediyor'));
+    head('Hikâye görevleri ve sinematikler');
+    MAIN.forEach(id => {
+      const sc = SCENES[id];
+      item(seen(id) ? `${sc.name} (tekrar izle)` : `Görev: ${sc.task}`, seen(id) ? () => { box.remove(); push(id); } : null);
     });
+    head(`Gizli kayıtlar ${RECORDS.filter(r => data.records.includes(r[0])).length} / ${RECORDS.length}`);
+    RECORDS.forEach(([title, , body]) => data.records.includes(title) ? info(title, body) : item('Bulunmamış kayıt'));
+    head('Karakterler');
+    Object.values(WHO).forEach(c => info(`${c[0]}, ${c[2]}`, c[3]));
   }
-
-  // Bir rehberi yalnızca ilk seferde oynatır
-  function explain(id) {
-    if (seen.has(id)) return;
-    seen.add(id); keep(); scene(EVENTS.find(e => e[0] === id)); run();
-  }
-
-  return { begin, check, journal, explain, seen: id => seen.has(id) };
+  const explain = id => { if (!seen(id)) push(id); };
+  return { begin, check, journal, explain, seen };
 })();
 </script>
 <script>
@@ -855,7 +896,7 @@ const Story = (() => {
   // [ad, yıl, seviye, gereken bölge, simge, renk, hikâye]
   const WORLDS = [
     ['Antik Mısır', 'MÖ 2560', 4, 0, '𓂀', '#6b4a12', 'Piramidin gölgesi ters yöne uzuyor. Rahipler, gökten inen bir “saat bekçisi” bekliyor. Duvardaki kabartmada senin istasyonun var.'],
-    ['Roma', 'MS 80', 8, 1, '🏛', '#6e1f24', 'Kolezyum’un açılış günü sürekli baştan yaşanıyor. Bir senatör sana bronz bir dişli uzatıyor: “Bunu Aren bıraktı.”'],
+    ['Roma', 'MS 80', 8, 1, '🏛', '#6e1f24', 'Kolezyum’un açılış günü sürekli baştan yaşanıyor. Bir senatör sana bronz bir dişli uzatıyor: “Bunu Profesör Aras bıraktı.”'],
     ['Orta Çağ', '1348', 14, 2, '🏰', '#1f4d36', 'İlk mekanik saati yapan usta, çizimleri rüyasında gördüğünü söylüyor. Çizimlerin köşesinde Kronos’un mührü duruyor.'],
     ['Gelecek Şehri', '2987', 22, 3, '🛸', '#3b1d78', 'Kronos burada hiç donmamış, göğe doğru büyümüş. Meydandaki heykelin yüzü tanıdık: bu sensin.']
   ];
@@ -954,7 +995,7 @@ const Story = (() => {
 (() => {
   // [ad, gereken seviye, kalıntılar]
   const MAPS = [
-    ['Saat Mahzeni', 6, ['Paslı anahtar', 'Kırık akrep', 'Aren’in ilk notu']],
+    ['Saat Mahzeni', 6, ['Paslı anahtar', 'Kırık akrep', 'Aras’ın ilk notu']],
     ['Batık Kütüphane', 12, ['Islak takvim', 'Cam mürekkep', 'Yazılmamış sayfa']],
     ['Ay Gözlemevi', 20, ['Gümüş mercek', 'Yıldız haritası', 'Son saniye']]
   ];
@@ -1554,5 +1595,27 @@ body article button:not(:disabled)::after{content:'';position:absolute;inset:0;b
     .observe($('sky'), { subtree: true, attributeFilter: ['data-tier'], attributeOldValue: true });
 })();
 </script>
+<style>
+body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:flex-end;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#cine .bg{position:absolute;inset:-12%;background:radial-gradient(circle at 50% 35%,#1b4a86,transparent 45%),linear-gradient(#050a1c,#0b1734 60%,#03060f)}
+#cine .bg i{position:absolute;left:50%;top:38%;border-radius:50%;translate:-50% -50%;width:250px;height:250px;border:2px solid #39c6ff55}
+#cine .bg i:nth-child(2){width:330px;height:330px;border:10px double #e7b85a55}
+#cine .bg i:nth-child(3){top:88%;width:160%;height:200px;border-radius:0;background:repeating-linear-gradient(90deg,#0d1a36 0 44px,#39c6ff33 44px 46px);border:0;transform:perspective(200px) rotateX(55deg)}
+#cine .in{animation:cin 7s forwards}#cine .out{animation:cin 7s reverse forwards}#cine .pan{animation:pan 8s forwards}
+#cine .dark{animation:dim 3s forwards}#cine .lights{animation:lights 2.4s forwards}#cine .glitch{animation:gl .5s steps(5) 3}
+@keyframes cin{to{transform:scale(1.18)}}@keyframes pan{from{transform:translateX(-5%)}to{transform:translateX(5%)}}
+@keyframes dim{to{filter:brightness(.35)}}@keyframes lights{0%{filter:brightness(.1)}30%{filter:brightness(1.6)}40%{filter:brightness(.2)}100%{filter:brightness(1.2)}}
+@keyframes gl{50%{transform:translateX(6px);filter:hue-rotate(80deg) contrast(1.6)}}
+#cine .skip{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:2;padding:8px 14px}
+#cine .holo{position:relative;height:210px;display:flex;justify-content:center}
+#cine .holo svg{height:100%;filter:drop-shadow(0 0 14px var(--who));animation:holo .7s ease-out}
+@keyframes holo{from{opacity:0;transform:scaleY(.05)}}
+#cine .dlg2{position:relative;width:100%;max-width:400px;margin:auto;margin-bottom:0;background:#0a1228f2;border:1px solid var(--who,#e7b85a);border-radius:16px;padding:14px}
+#cine .dlg2 b{color:var(--who)}#cine .dlg2 p{color:var(--text);font-size:16px;line-height:1.55;min-height:100px;margin:6px 0}
+#cine .opts{display:grid;gap:10px}
+#cine .chapter{margin:auto;text-align:center;font-size:24px;animation:holo 1s}
+#log details{background:var(--card);border:1px solid #1f335c;border-radius:12px;padding:12px;margin-top:8px}#log details p{margin-top:8px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){#cine *{animation:none!important}}
+</style>
 </body>
 </html>
