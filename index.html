@@ -54,7 +54,7 @@ article button{min-width:88px;padding:11px 8px}
   <form id="form">
     <input id="user" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20">
     <input id="pass" type="password" placeholder="Şifre" autocomplete="current-password">
-    <button id="in">Giriş yap</button>
+    <button id="in" type="button">Giriş yap</button>
     <button id="up" type="button" class="ghost">Hesap oluştur</button>
   </form>
   <p id="msg" role="status"></p>
@@ -75,27 +75,42 @@ article button{min-width:88px;padding:11px 8px}
   <p id="status" role="status"></p>
   <div id="toast" hidden></div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// Supabase katmanı. Oturum yalnızca bellekte durur, cihaza hiçbir şey yazılmaz.
+// Supabase RPC katmanı. Oturum anahtarı yalnızca bellekte durur.
 const DB = (() => {
-  const client = supabase.createClient(
-    'https://wdbnjmedcnlnxfgfzsxu.supabase.co',
-    'sb_publishable_zhVxuNMRjqjaDCF7aMYlSA_uKFY43tJ',
-    { auth: { persistSession: false } });
-  const check = ({ data, error }) => { if (error) throw error; return data; };
+  const URL_ = 'https://wdbnjmedcnlnxfgfzsxu.supabase.co/rest/v1/rpc/';
+  const KEY = 'sb_publishable_zhVxuNMRjqjaDCF7aMYlSA_uKFY43tJ';
+  let token = null;
+  async function rpc(fn, body) {
+    let r;
+    try {
+      r = await fetch(URL_ + fn, { method: 'POST',
+        headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
+    const d = await r.json().catch(() => null);
+    if (!r.ok) {
+      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_setup_v2.sql dosyasını Supabase’de çalıştır.');
+      throw new Error((d?.message || 'Sunucu hatası') + ' (' + r.status + ')');
+    }
+    return d;
+  }
+  async function auth(fn, { username, password }) {
+    const d = await rpc(fn, { p_user: username, p_pass: password });
+    if (d.error) throw new Error(d.error);
+    token = d.token;
+  }
   return {
-    signIn: async (c) => check(await client.auth.signInWithPassword(c)),
-    signUp: async (c) => check(await client.auth.signUp(c)),
-    load: async () => check(await client.rpc('tk_load')),
-    // version eşleşmezse (başka cihaz kaydetmişse) false döner
-    save: async (s) => {
-      const { user_id, energy, total, core, gen, lab, hub, version } = s;
-      const rows = check(await client.from('timekeeper_saves')
-        .update({ energy, total, core, gen, lab, hub, version: version + 1 })
-        .eq('user_id', user_id).eq('version', version).select('version'));
-      if (rows.length) s.version = rows[0].version;
-      return rows.length > 0;
+    signIn: c => auth('tk_login', c),
+    signUp: c => auth('tk_register', c),
+    load: async () => {
+      const d = await rpc('tk_load', { p_token: token });
+      if (!d) throw new Error('Oturum bulunamadı, tekrar giriş yap.');
+      return d;
+    },
+    save: async s => {
+      const v = await rpc('tk_save', { p_token: token, p: s });
+      if (v === null) return false;
+      s.version = v; return true;
     }
   };
 })();
@@ -191,20 +206,16 @@ const Game = (() => {
     const name = $('user').value.trim().toLowerCase(), password = $('pass').value;
     if (!/^[a-z0-9_]{3,20}$/.test(name) || password.length < 6)
       return $('msg').textContent = 'Kullanıcı adı 3-20 karakter (İngilizce harf, rakam, _), şifre en az 6 karakter olmalı.';
-    // Supabase Auth e-posta ister: kullanıcı adından içeride sabit bir adres üretilir
-    const email = name + '@timekeeper-user.com';
     $('in').disabled = $('up').disabled = true; $('msg').textContent = 'Bağlanıyor…';
     try {
-      const d = await DB[isNew ? 'signUp' : 'signIn']({ email, password });
-      if (!d.session) $('msg').textContent = 'Supabase ayarlarında “Confirm email” hâlâ açık. Kapatıp başka bir kullanıcı adıyla dene.';
-      else await start();
-    } catch (e) {
-      $('msg').textContent = /invalid login/i.test(e.message) ? 'Kullanıcı adı veya şifre yanlış.'
-        : /already registered/i.test(e.message) ? 'Bu kullanıcı adı alınmış.' : 'Olmadı: ' + e.message;
-    }
+      await DB[isNew ? 'signUp' : 'signIn']({ username: name, password });
+      await start();
+    } catch (e) { $('msg').textContent = e.message; }
     $('in').disabled = $('up').disabled = false;
   }
-  $('form').onsubmit = e => { e.preventDefault(); login(false); };
+  $('in').onclick = () => login(false);
+  $('form').onsubmit = e => e.preventDefault();
+  $('pass').onkeydown = e => { if (e.key === 'Enter') login(false); };
   $('up').onclick = () => login(true);
   $('tap').onclick = () => {
     if (dead) return;
