@@ -166,7 +166,7 @@ const DB = (() => {
     } catch (e) { throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
     const d = await r.json().catch(() => null);
     if (!r.ok) {
-      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_update_v6.sql dosyasını Supabase’de çalıştır.');
+      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_update_v7.sql dosyasını Supabase’de çalıştır.');
       throw new Error((d?.message || 'Sunucu hatası') + ' (' + r.status + ')');
     }
     return d;
@@ -183,7 +183,11 @@ const DB = (() => {
     queue: (action, arg) => { queue.push([action, arg, taps]); taps = 0; },
     pending: () => queue.length,
     send,
-    board: () => rpc('tk_board', { p_token: token })
+    board: () => rpc('tk_board', { p_token: token }),
+    shop: item => rpc('tk_shop', { p_token: token, p_item: item }),
+    prestige: go => rpc('tk_prestige', { p_token: token, p_do: go }),
+    heart: action => rpc('tk_heart', { p_token: token, p_action: action }),
+    daily: action => rpc('tk_daily', { p_token: token, p_action: action })
   };
 })();
 </script>
@@ -213,7 +217,7 @@ const Game = (() => {
     if ((s.map.era || 0) !== i || s.map.found.length < e.need || s.energy < e.price) return false;
     s.energy -= e.price; s.map.era = i + 1; return true;
   }
-  const bonus = s => (1 + eras.slice(0, s.map?.era || 0).reduce((n, e) => n + e.gain, 0)) * (1 + s.lab * 0.1) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
+  const bonus = s => (1 + eras.slice(0, s.map?.era || 0).reduce((n, e) => n + e.gain, 0)) * (1 + s.lab * 0.1) * (1 + (s.r_flow || 0) * 0.15) * (1 + (s.stars || 0) * 0.25) * (1 + (s.heart >= 4 ? 0.5 : s.heart >= 2 ? 0.25 : 0)) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
   // Keşif başlat veya biten keşfi tamamla
   function explore(s, z) {
     const { found, trip } = s.map;
@@ -225,8 +229,8 @@ const Game = (() => {
     if (level(s) < z.lv || s.energy < z.price) return false;
     s.energy -= z.price; s.map.trip = { id: z.id, end: Date.now() + z.secs * 1000 }; return true;
   }
-  const rate = s => (s.gen + s.hub * 8) * bonus(s);
-  const tap = s => s.core * bonus(s);
+  const rate = s => (s.gen + s.hub * 8 + (s.reactor || 0) * 50) * bonus(s);
+  const tap = s => s.core * (1 + (s.r_tap || 0) * 0.5) * (s.heart >= 4 ? 1.5 : 1) * bonus(s);
   const cost = (s, b) => Math.floor(b.base * b.growth ** (b.id === 'core' ? s.core - 1 : s[b.id]));
   const level = s => Math.floor(Math.sqrt(s.total / 100)) + 1;
   const add = (s, n) => { s.energy += n; s.total += n; };
@@ -262,12 +266,17 @@ const Sound = (() => {
   try { on = localStorage.getItem('tk-sound') !== 'off'; } catch (e) {}
   let ctx, master, music, echo, mood = 'calm', step = 0, next = 0, blipTimer = 0;
   const BEAT = 0.5;
+  let world = '';
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   // Her ruh hali dört akor (MIDI notaları)
   const CHORDS = {
     calm: [[57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62]],
     dark: [[45, 52, 60], [44, 51, 59], [41, 48, 56], [40, 47, 56]],
-    dawn: [[48, 55, 64], [55, 59, 67], [57, 64, 72], [53, 60, 69]]
+    dawn: [[48, 55, 64], [55, 59, 67], [57, 64, 72], [53, 60, 69]],
+    'Antik Mısır': [[50, 51, 57], [50, 54, 57], [51, 55, 58], [50, 54, 57]],
+    'Roma': [[48, 52, 55], [53, 57, 60], [55, 59, 62], [48, 52, 55]],
+    'Orta Çağ': [[50, 57, 62], [48, 55, 60], [46, 53, 58], [50, 57, 62]],
+    'Gelecek Şehri': [[61, 68, 75], [59, 66, 73], [64, 71, 78], [56, 63, 70]]
   };
 
   function note(freq, at, len, vol, type = 'sine', out = music, attack = 0.02) {
@@ -280,7 +289,7 @@ const Sound = (() => {
   }
   // Saat tıkırtısı, yumuşak akorlar ve müzik kutusu melodisi
   function beat(i, at) {
-    const chord = CHORDS[mood][Math.floor(i / 8) % 4];
+    const chord = CHORDS[world || mood][Math.floor(i / 8) % 4];
     note(i % 2 ? 1500 : 2100, at, 0.04, 0.025, 'square', music, 0.002);
     if (i % 8 === 0) {
       chord.forEach(n => note(hz(n), at, BEAT * 9, 0.05, 'triangle', music, 1.2));
@@ -289,7 +298,7 @@ const Sound = (() => {
     const tune = [0, 2, 1, -1, 2, 1, 0, -1][i % 8];
     if (tune >= 0) {
       const f = hz(chord[tune] + (mood === 'dark' ? 12 : 24));
-      note(f, at, 1.2, 0.045); note(f, at, 1.2, 0.02, 'sine', echo);
+      note(f, at, 1.2, 0.045, { 'Antik Mısır': 'triangle', 'Roma': 'sawtooth', 'Gelecek Şehri': 'square' }[world] || 'sine'); note(f, at, 1.2, 0.02, 'sine', echo);
     }
   }
   function schedule() {
@@ -334,6 +343,7 @@ const Sound = (() => {
     }, 84);                                          // daktilo hızıyla aynı: 3 harf = 84 ms
   }
 
+  window.setWorld = w => { world = w; };
   const paint = () => document.querySelectorAll('[data-sound]').forEach(b => {
     b.textContent = on ? '🔊' : '🔇';
     b.setAttribute('aria-label', on ? 'Sesi kapat' : 'Sesi aç');
@@ -836,6 +846,434 @@ const Story = (() => {
     });
     renderer.render(scene, cam);
   });
+})();
+</script>
+<style>#visit{border:1px solid var(--gold);border-radius:16px;padding:14px;margin-bottom:12px}#visit p{margin:6px 0 10px;line-height:1.5}#visit button{padding:8px 14px}</style>
+<script>
+// Aşama 1: Zaman Yolculuğu ve Kayıp Medeniyetler
+(() => {
+  // [ad, yıl, seviye, gereken bölge, simge, renk, hikâye]
+  const WORLDS = [
+    ['Antik Mısır', 'MÖ 2560', 4, 0, '𓂀', '#6b4a12', 'Piramidin gölgesi ters yöne uzuyor. Rahipler, gökten inen bir “saat bekçisi” bekliyor. Duvardaki kabartmada senin istasyonun var.'],
+    ['Roma', 'MS 80', 8, 1, '🏛', '#6e1f24', 'Kolezyum’un açılış günü sürekli baştan yaşanıyor. Bir senatör sana bronz bir dişli uzatıyor: “Bunu Aren bıraktı.”'],
+    ['Orta Çağ', '1348', 14, 2, '🏰', '#1f4d36', 'İlk mekanik saati yapan usta, çizimleri rüyasında gördüğünü söylüyor. Çizimlerin köşesinde Kronos’un mührü duruyor.'],
+    ['Gelecek Şehri', '2987', 22, 3, '🛸', '#3b1d78', 'Kronos burada hiç donmamış, göğe doğru büyümüş. Meydandaki heykelin yüzü tanıdık: bu sensin.']
+  ];
+  const $ = id => document.getElementById(id);
+  const box = document.createElement('div');
+  box.innerHTML = '<h2>Zaman yolculuğu</h2><div id="visit" hidden><h3></h3><p></p><button class="ghost">Bugüne dön</button></div>' +
+    WORLDS.map(w => `<article><i>${w[4]}</i><div><h3>${w[0]}</h3><p>${w[1]}</p><small></small></div><button></button></article>`).join('');
+  $('v-map').prepend(box);
+  const cards = [...box.querySelectorAll('article')], visit = $('visit');
+  function travel(w) {
+    document.body.style.background = w ? `radial-gradient(circle at 50% 25%, ${w[5]}, var(--bg) 70%) fixed var(--bg)` : '';
+    visit.hidden = !w;
+    window.setWorld?.(w ? w[0] : '');
+    if (w) window.openGate?.(w[5]);
+    if (w) {
+      visit.querySelector('h3').textContent = `${w[0]}, ${w[1]}`;
+      visit.querySelector('p').textContent = w[6];
+      scrollTo(0, 0);
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('game').animate([{ filter: 'blur(8px) brightness(2)' }, { filter: 'none' }], 600);
+  }
+  visit.querySelector('button').onclick = () => travel(null);
+  cards.forEach((c, i) => c.querySelector('button').onclick = () => travel(WORLDS[i]));
+  function update() {
+    const lv = +$('level').textContent, found = +($('hero').dataset.found || 0);
+    cards.forEach((c, i) => {
+      const [, , need, zones] = WORLDS[i], open = lv >= need && found >= zones;
+      const info = open ? 'Zaman kapısı açık' : `Seviye ${need}` + (zones ? ` ve ${zones} keşfedilmiş bölge` : '') + ' gerekli';
+      const small = c.querySelector('small'), btn = c.querySelector('button');
+      if (small.textContent !== info) small.textContent = info;
+      btn.disabled = !open;
+      const label = open ? 'Git' : '🔒';
+      if (btn.textContent !== label) btn.textContent = label;
+    });
+  }
+  setInterval(update, 500); update();
+})();
+</script>
+<style>#quake{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:20px;background:#14040cee;text-align:center;overflow:auto}#quake>div{width:100%;max-width:360px}#quake section{display:grid;gap:10px;margin:18px 0}#quake p{min-height:1.4em;margin:6px 0}#quake h2{color:var(--gold)}</style>
+<script>
+// Aşama 2: Zaman Felaketleri
+(() => {
+  const EPOCHS = ['Antik Mısır', 'Roma', 'Orta Çağ', 'Bugün', 'Gelecek Şehri'];   // eskiden yeniye
+  const KINDS = [
+    ['Zaman kırığı', 'Çağlar birbirine karıştı. En eskiden en yeniye doğru dokun.', 1],
+    ['Ters akış', 'Zaman geriye sarıyor. En yeniden en eskiye doğru dokun.', -1]
+  ];
+  const $ = id => document.getElementById(id);
+  let next = Date.now() + 45000, fixed = 0;
+  const wait = () => 180000 + Math.random() * 120000;   // 3-5 dakika
+  function strike() {
+    const [title, text, dir] = KINDS[Math.random() * KINDS.length | 0];
+    const size = fixed < 2 ? 3 : fixed < 5 ? 4 : 5;
+    const pick = [...EPOCHS.keys()].sort(() => Math.random() - 0.5).slice(0, size);
+    const order = [...pick].sort((a, b) => (a - b) * dir);
+    let step = 0;
+    const box = document.createElement('div');
+    box.id = 'quake';
+    box.setAttribute('role', 'dialog');
+    box.innerHTML = `<div><h2>⚠ ${title}</h2><p>${text}</p><section></section><p role="status"></p><button class="ghost">Şimdilik ertele</button></div>`;
+    const list = box.querySelector('section'), status = box.querySelector('[role=status]');
+    const close = () => { box.remove(); next = Date.now() + wait(); };
+    pick.forEach(n => {
+      const b = document.createElement('button');
+      b.textContent = EPOCHS[n];
+      b.onclick = () => {
+        if (n !== order[step]) {
+          step = 0; list.querySelectorAll('button').forEach(x => x.disabled = false);
+          status.textContent = 'Akış yine bozuldu. Baştan sırala.';
+          return;
+        }
+        b.disabled = true; step++; status.textContent = `${step} / ${size}`;
+        if (step === size) {
+          fixed++;
+          status.textContent = `Zaman akışı düzeldi! Onarılan felaket: ${fixed}`;
+          box.querySelector('.ghost').hidden = true;
+          setTimeout(close, 1600);
+        }
+      };
+      list.append(b);
+    });
+    box.querySelector('.ghost').onclick = close;
+    document.body.append(box);
+  }
+  setInterval(() => {
+    if (Date.now() < next || document.hidden || $('game').hidden || $('v-station').hidden) return;
+    if (+$('level').textContent < 3 || document.querySelector('#quake,#cine,#talk,#log')) return;
+    strike();
+  }, 1000);
+})();
+</script>
+<style>#dig section{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}#dig section button{aspect-ratio:1;padding:0}</style>
+<script>
+// Aşama 3: Gizli Bölgeler
+(() => {
+  // [ad, gereken seviye, kalıntılar]
+  const MAPS = [
+    ['Saat Mahzeni', 6, ['Paslı anahtar', 'Kırık akrep', 'Aren’in ilk notu']],
+    ['Batık Kütüphane', 12, ['Islak takvim', 'Cam mürekkep', 'Yazılmamış sayfa']],
+    ['Ay Gözlemevi', 20, ['Gümüş mercek', 'Yıldız haritası', 'Son saniye']]
+  ];
+  const $ = id => document.getElementById(id);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>Gizli bölgeler</h2><div></div><div id="dig" hidden><p role="status"></p><section></section></div>';
+  $('v-map').append(wrap);
+  const list = wrap.children[1], dig = $('dig'), status = dig.firstChild, grid = dig.lastChild;
+  const games = [];
+  const cards = MAPS.map((m, i) => {
+    const c = document.createElement('article');
+    c.innerHTML = '<i>✧</i><div><h3></h3><small></small></div><button></button>';
+    c.querySelector('button').onclick = () => open(i);
+    list.append(c);
+    return c;
+  });
+  function create() {
+    const spots = [...Array(25).keys()].sort(() => Math.random() - 0.5).slice(0, 3);
+    return { spots, hint: window.coreLevel >= 3 ? spots[0] : -1, dug: {}, left: 12, found: 0, msg: '12 kazı hakkın var. Sayılar en yakın kalıntıya uzaklığı gösterir.' };
+  }
+  function open(i) {
+    let g = games[i];
+    if (!g || (!g.left && g.found < 3)) g = games[i] = create();
+    dig.hidden = false;
+    draw(i);
+    dig.scrollIntoView({ block: 'nearest' });
+  }
+  function draw(i) {
+    const g = games[i];
+    status.textContent = `${MAPS[i][0]}: ${g.msg}`;
+    grid.innerHTML = '';
+    for (let n = 0; n < 25; n++) {
+      const b = document.createElement('button');
+      b.textContent = g.dug[n] ?? (n === g.hint ? '◎' : '');
+      b.setAttribute('aria-label', `Kare ${n + 1} ${g.dug[n] ?? ''}`);
+      b.disabled = n in g.dug || !g.left || g.found === 3;
+      b.onclick = () => {
+        g.left--;
+        if (g.spots.includes(n)) {
+          g.dug[n] = '★';
+          g.msg = `${MAPS[i][2][g.found++]} bulundu! ${g.found}/3`;
+        } else {
+          const rest = g.spots.filter(s => g.dug[s] !== '★');
+          const d = Math.min(...rest.map(s => Math.abs(s % 5 - n % 5) + Math.abs((s / 5 | 0) - (n / 5 | 0))));
+          g.dug[n] = d;
+          g.msg = `Boş. En yakın kalıntı ${d} adım uzakta.`;
+        }
+        if (g.found === 3) g.msg = 'Tüm kalıntılar bulundu. Bu bölgenin sırrı artık senin.';
+        else if (!g.left) g.msg = 'Kazı hakkı bitti. “Gir”e basıp yeniden dene.';
+        else g.msg += ` Kalan hak: ${g.left}.`;
+        draw(i);
+      };
+      grid.append(b);
+    }
+  }
+  function update() {
+    const lv = +$('level').textContent;
+    cards.forEach((c, i) => {
+      const open_ = lv >= MAPS[i][1], done = games[i]?.found === 3;
+      const set = (q, t) => { const e = c.querySelector(q); if (e.textContent !== t) e.textContent = t; };
+      set('h3', open_ ? MAPS[i][0] : '???');
+      set('small', done ? 'Tamamlandı' : open_ ? 'Gizli harita açıldı' : `Seviye ${MAPS[i][1]} olunca ortaya çıkar`);
+      set('button', open_ ? 'Gir' : '🔒');
+      c.querySelector('button').disabled = !open_;
+    });
+  }
+  setInterval(update, 500); update();
+})();
+</script>
+<script>
+// Başarımlar ve unvanlar (sunucudaki ilerlemeden hesaplanır)
+(() => {
+  const $ = id => document.getElementById(id);
+  const num = s => +(s.match(/\d+/)?.[0] || 0);
+  const lv = () => +$('level').textContent;
+  const built = id => num($('b-' + id)?.querySelector('small').textContent || '');
+  const found = () => +($('hero').dataset.found || 0);
+  // [simge, ad, ölçülen değer, hedef]
+  const LIST = [
+    ['◉', 'Güçlü çekirdek', () => built('core'), 10],
+    ['⚙', 'Jeneratör ustası', () => built('gen'), 25],
+    ['⚗', 'Baş araştırmacı', () => built('lab'), 5],
+    ['⌬', 'Otomasyon mimarı', () => built('hub'), 15],
+    ['◎', 'İlk kâşif', found, 1],
+    ['🗺', 'Haritacı', found, 4],
+    ['✦', 'Deneyimli bekçi', lv, 10],
+    ['♛', 'Efsane bekçi', lv, 30]
+  ];
+  // [gereken başarım sayısı, unvan]
+  const TITLES = [[0, 'Çırak Bekçi'], [2, 'Saat Onarıcısı'], [4, 'Zaman Gezgini'], [6, 'Kronos Muhafızı'], [8, 'Zamanın Efendisi']];
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>Başarımlar</h2><p></p><br>' + LIST.map(a =>
+    `<article><i>${a[0]}</i><div><h3>${a[1]}</h3><span class="bar"><span></span></span><small></small></div></article>`).join('');
+  $('v-quests').append(wrap);
+  const title = document.createElement('p');
+  document.querySelector('.total').prepend(title);
+  const cards = wrap.querySelectorAll('article'), summary = wrap.querySelector('p');
+  const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  setInterval(() => {
+    if ($('game').hidden) return;
+    let done = 0;
+    LIST.forEach(([, , value, goal], i) => {
+      const v = Math.min(value(), goal);
+      if (v >= goal) done++;
+      cards[i].querySelector('.bar span').style.width = v / goal * 100 + '%';
+      set(cards[i].querySelector('small'), v >= goal ? 'Kazanıldı' : `${v} / ${goal}`);
+    });
+    const name = TITLES.findLast(t => done >= t[0])[1];
+    set(title, name);
+    set(summary, `Unvanın: ${name}. ${done} / ${LIST.length} başarım.`);
+  }, 500);
+})();
+</script>
+<script>
+// Günlük giriş serisi ve günlük özel keşif
+(() => {
+  const $ = id => document.getElementById(id);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>Bugün</h2><article><i>☀</i><div><h3></h3><small></small></div><button></button></article><article><i>✺</i><div><h3></h3><small></small></div><button></button></article>';
+  $('v-quests').prepend(wrap);
+  const [login, find] = wrap.querySelectorAll('article');
+  const paint = (card, title, note, done) => {
+    card.querySelector('h3').textContent = title;
+    card.querySelector('small').textContent = note;
+    const b = card.querySelector('button');
+    b.textContent = done ? '✓' : 'Al'; b.disabled = done;
+  };
+  async function call(action) {
+    wrap.querySelectorAll('button').forEach(b => b.disabled = true);
+    try {
+      const d = await DB.daily(action);
+      paint(login, `Giriş serisi: ${d.day}. gün / 7`, d.claimed ? 'Bugün alındı. Yarın yine gel.' : 'Ödülün hazır', d.claimed);
+      paint(find, d.name, d.found ? 'Bugün keşfedildi' : 'Günün özel keşfi', d.found);
+      if (d.reward) {
+        $('toast').textContent = `+${Math.floor(d.reward).toLocaleString('tr')} enerji kazandın. Birkaç saniye içinde eklenir.`;
+        $('toast').hidden = false;
+        setTimeout(() => $('toast').hidden = true, 4000);
+      }
+    } catch (e) {
+      paint(login, 'Günlük ödüller yüklenemedi', e.message, true);
+      paint(find, 'Günün özel keşfi', 'Sekmeye tekrar dokun', true);
+    }
+  }
+  login.querySelector('button').onclick = () => call('login');
+  find.querySelector('button').onclick = () => call('find');
+  $('nav-quests').addEventListener('click', () => call('status'));
+})();
+</script>
+<script>
+// Reaktör, araştırmalar ve Kronos kristali
+(() => {
+  const $ = id => document.getElementById(id);
+  const ITEMS = { reactor: ['☢', 'Zaman reaktörü', 'Saniyede +50 enerji. Seviye 10’da açılır.'],
+    r_flow: ['≋', 'Akış kuramı', 'Tüm üretime +%15. Laboratuvar gerekli.'],
+    r_tap: ['◈', 'Rezonans', 'Dokunuşa +%50. Laboratuvar gerekli.'] };
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>İleri teknoloji</h2><p role="status">Yükleniyor…</p><br>' + Object.entries(ITEMS).map(([id, t]) =>
+    `<article data-id="${id}"><i>${t[0]}</i><div><h3>${t[1]}</h3><p>${t[2]}</p><small></small></div><button disabled>…</button></article>`).join('');
+  $('v-station').append(wrap);
+  const info = wrap.querySelector('[role=status]'), cards = [...wrap.querySelectorAll('article')];
+  const fmt = n => new Intl.NumberFormat('tr', { notation: 'compact' }).format(n);
+  const sync = () => document.dispatchEvent(new Event('visibilitychange'));   // oyunun kayıt döngüsünü tetikler
+  let busy = false;
+  async function call(item) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.shop(item);
+      info.textContent = item && !d.ok ? 'Yetersiz kaynak veya koşul sağlanmadı.' : `Kronos kristali: ${d.crystals} 💎 (günlük ödül ve keşiflerden gelir)`;
+      cards.forEach(c => {
+        const id = c.dataset.id, [lvl, price, gems] = d.items[id], b = c.querySelector('button');
+        const max = id !== 'reactor' && lvl >= 5;
+        c.querySelector('small').textContent = `Seviye ${lvl}`;
+        b.textContent = max ? '✓' : `${fmt(price)} ⚡` + (gems ? ` ${gems} 💎` : '');
+        b.disabled = max;
+      });
+      if (d.ok) sync();
+    } catch (e) { info.textContent = e.message; }
+    busy = false;
+  }
+  cards.forEach(c => c.querySelector('button').onclick = () => { sync(); setTimeout(call, 800, c.dataset.id); });
+  let was = false;
+  const poll = () => { if (!$('game').hidden && !$('v-station').hidden && !document.hidden) call(''); };
+  setInterval(() => { if (!was && !$('game').hidden) { was = true; poll(); } }, 500);
+  setInterval(poll, 15000);
+})();
+</script>
+<script>
+// Yeniden Doğuş (Prestige)
+(() => {
+  const $ = id => document.getElementById(id);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<h2>Yeniden doğuş</h2><article><i>✹</i><div><h3></h3><p>Enerji, seviye, binalar ve araştırmalar sıfırlanır. Her yıldız tüm üretime kalıcı +%25 verir.</p><small>Yükleniyor…</small></div><button disabled>Doğ</button></article>';
+  $('v-station').append(wrap);
+  const title = wrap.querySelector('h3'), note = wrap.querySelector('small'), btn = wrap.querySelector('button');
+  let armed = false, busy = false;
+  async function call(doIt) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.prestige(doIt);
+      title.textContent = `Zaman yıldızı: ${d.stars}`;
+      note.textContent = d.ok ? 'Yeniden doğdun!' : d.gain ? `Şimdi doğarsan +${d.gain} yıldız` : 'Bu hayatta toplam 100.000 enerji üretince açılır';
+      btn.disabled = !d.gain; btn.textContent = 'Doğ'; armed = false;
+      if (d.ok) document.dispatchEvent(new Event('visibilitychange'));
+    } catch (e) { note.textContent = e.message; }
+    busy = false;
+  }
+  btn.onclick = () => {
+    if (!armed) { armed = true; btn.textContent = 'Emin misin?'; return; }
+    call(true);
+  };
+  const poll = () => { if (!armed && !$('game').hidden && !$('v-station').hidden && !document.hidden) call(false); };
+  let was = false;
+  setInterval(() => { if (!was && !$('game').hidden) { was = true; poll(); } }, 500);
+  setInterval(poll, 15000);
+  $('nav-station').addEventListener('click', () => { armed = false; poll(); });
+})();
+</script>
+<style>
+#sky{position:relative;height:150px;border-radius:16px;overflow:hidden;display:flex;justify-content:space-around;align-items:flex-end;border-bottom:4px solid #27406e;transition:background 2s;background:linear-gradient(#050a1f,#14244a)}
+#sky[data-time=day]{background:linear-gradient(#2f78bd,#8ec5e8)}
+#sky[data-time=dusk]{background:linear-gradient(#2c2256,#d9774a)}
+#orb{position:absolute;width:22px;height:22px;border-radius:50%}
+.sun{background:#ffe08a;box-shadow:0 0 24px #ffd24a}.moon{background:#dfe8ff;box-shadow:0 0 14px #9db4ff}
+.tower{position:relative;width:44px;height:0;background:#0d1730;border:solid var(--gold);border-width:0;border-radius:6px 6px 0 0;transition:height .8s;text-align:center;color:var(--gold)}
+.tower span{position:relative;display:block;font:18px system-ui;margin-top:6px}
+.tower em{position:absolute;inset:32px 9px 6px;background:repeating-linear-gradient(#ffd97a 0 5px,transparent 5px 13px)}
+.tower[data-tier="0"]{visibility:hidden}
+.tower[data-tier="1"]{height:42px;border-width:1px}
+.tower[data-tier="2"]{height:66px;border-width:2px}
+.tower[data-tier="3"]{height:88px;border-width:2px;border-radius:22px 22px 0 0}
+.tower[data-tier="4"]{height:110px;border-width:3px;border-radius:22px 22px 0 0;box-shadow:0 0 18px #39c6ff}
+.tower[data-tier="3"]::before,.tower[data-tier="4"]::before{content:"";position:absolute;left:50%;bottom:100%;width:2px;height:16px;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+#gate{position:fixed;inset:0;z-index:25;pointer-events:none;display:grid;place-items:center;animation:fade 1.6s forwards}
+#gate i{grid-area:1/1;width:120px;height:120px;border-radius:50%;border:8px dashed var(--c);box-shadow:0 0 40px var(--c),inset 0 0 40px var(--c);filter:brightness(2.2);animation:open 1.5s ease-in forwards}
+#gate i:nth-child(2){animation-delay:.15s}#gate i:nth-child(3){animation-delay:.3s}
+@keyframes open{from{transform:scale(0) rotate(0)}to{transform:scale(8) rotate(240deg)}}
+@keyframes fade{0%,70%{background:#000a}100%{background:transparent;opacity:0}}
+</style>
+<script>
+// Aşama 4: görsel ve atmosfer (binalar, zaman kapısı, gece-gündüz)
+(() => {
+  const $ = id => document.getElementById(id);
+  const sky = document.createElement('div');
+  sky.id = 'sky';
+  sky.innerHTML = '<i id="orb"></i>' + [['gen', '⚙'], ['lab', '⚗'], ['hub', '⌬'], ['reactor', '☢']].map(([id, icon]) =>
+    `<div class="tower" data-b="${id}"><em></em><span>${icon}</span></div>`).join('');
+  $('station').after(sky);
+  const level = id => {
+    const el = id === 'reactor' ? document.querySelector('[data-id=reactor] small') : $('b-' + id)?.querySelector('small');
+    return +(el?.textContent.match(/\d+/)?.[0] || 0);
+  };
+  function paint() {
+    sky.querySelectorAll('.tower').forEach(t => {
+      const n = level(t.dataset.b);
+      const tier = n >= 50 ? 4 : n >= 25 ? 3 : n >= 10 ? 2 : n >= 1 ? 1 : 0;
+      t.dataset.tier = tier;
+      t.title = `Seviye ${n}`;
+    });
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60, day = h >= 6 && h < 19;
+    const p = day ? (h - 6) / 13 : ((h + 5) % 24) / 11;   // güneşin veya ayın gökyüzündeki yolu
+    sky.dataset.time = h >= 5 && h < 8 || h >= 17 && h < 20 ? 'dusk' : day ? 'day' : 'night';
+    $('orb').className = day ? 'sun' : 'moon';
+    $('orb').style.left = 5 + p * 82 + '%';
+    $('orb').style.top = 45 - Math.sin(p * Math.PI) * 35 + '%';
+  }
+  setInterval(paint, 1000); paint();
+  window.openGate = color => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const g = document.createElement('div');
+    g.id = 'gate';
+    g.style.setProperty('--c', color);
+    g.innerHTML = '<i></i><i></i><i></i>';
+    document.body.append(g);
+    setTimeout(() => g.remove(), 1600);
+  };
+})();
+</script>
+<style>#heart{text-align:center;margin-bottom:16px}#heart ul{list-style:none;padding:0;text-align:left;font-size:13px;margin:10px 0;line-height:1.8}#orbit{display:grid;place-items:center;height:110px}#orbit>*{grid-area:1/1;border-radius:50%}#orbit b{width:30px;height:30px;background:var(--blue);box-shadow:0 0 30px var(--blue)}#orbit i{width:52px;height:52px;border:3px dashed var(--gold);animation:spin 8s linear infinite}#orbit i:nth-child(2){width:70px;height:70px;animation-direction:reverse}#orbit i:nth-child(3){width:88px;height:88px;animation-duration:14s}#orbit i:nth-child(4){width:106px;height:106px;border-style:double;animation-direction:reverse}@media(prefers-reduced-motion:reduce){#orbit i{animation:none}}</style>
+<script>
+// Aşama 5: Zaman Çekirdeği
+(() => {
+  const $ = id => document.getElementById(id);
+  const SKILLS = ['Zamanı hızlandırma: 4 saatte bir, 30 dakikalık temel üretim', 'Üretim bonusu: tüm üretime +%25',
+    'Gizli bölge algılama: her kazıda bir kalıntının yeri görünür', 'Kayıp teknoloji: üretim bonusu +%50 olur, dokunuş 1,5 katına çıkar'];
+  const wrap = document.createElement('div');
+  wrap.id = 'heart';
+  wrap.innerHTML = '<h2>Zaman Çekirdeği</h2><div id="orbit"></div><p role="status">Yükleniyor…</p><ul></ul><button id="h-up" disabled>Geliştir</button> <button id="h-boost" class="ghost" disabled>Zamanı hızlandır</button>';
+  $('station').after(wrap);
+  const status = wrap.querySelector('[role=status]'), list = wrap.querySelector('ul'), up = $('h-up'), boost = $('h-boost');
+  const fmt = n => new Intl.NumberFormat('tr', { notation: 'compact' }).format(n);
+  const sync = () => document.dispatchEvent(new Event('visibilitychange'));
+  let busy = false;
+  async function call(action) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.heart(action);
+      window.coreLevel = d.level;
+      $('orbit').innerHTML = '<i></i>'.repeat(d.level) + '<b></b>';
+      list.innerHTML = SKILLS.map((t, i) => `<li>${i < d.level ? '✓' : '🔒'} ${t}</li>`).join('');
+      status.textContent = d.reward ? `Zaman hızlandı: +${fmt(d.reward)} enerji` :
+        action === 'up' && !d.ok ? 'Yeterli enerji veya kristal yok.' : `Çekirdek seviyesi ${d.level} / 4`;
+      up.textContent = d.level < 4 ? `Geliştir: ${fmt(d.price)} ⚡ ${d.gems} 💎` : 'En üst seviye';
+      up.disabled = d.level >= 4;
+      boost.disabled = !d.level || d.wait > 0;
+      boost.textContent = d.wait > 0 ? `Hızlandırma: ${Math.ceil(d.wait / 60)} dk` : 'Zamanı hızlandır';
+      if (d.ok) sync();
+    } catch (e) { status.textContent = e.message; }
+    busy = false;
+  }
+  const act = a => { sync(); setTimeout(call, 800, a); };
+  up.onclick = () => act('up');
+  boost.onclick = () => act('boost');
+  const poll = () => { if (!$('game').hidden && !document.hidden) call('status'); };
+  let was = false;
+  setInterval(() => { if (!was && !$('game').hidden) { was = true; poll(); } }, 500);
+  setInterval(poll, 20000);
 })();
 </script>
 </body>
