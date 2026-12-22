@@ -93,6 +93,11 @@ nav button{font-size:12px}
 @keyframes blink{from{opacity:.25}}
 @keyframes drift{to{transform:translateY(-14px)}}
 @media(prefers-reduced-motion:reduce){#cine *,#talk *{animation:none!important}}
+nav button.locked{opacity:.45}
+nav button.locked::after{content:' 🔒'}
+nav button.locked em{display:none}
+nav button.fresh{color:var(--blue);box-shadow:0 0 12px #39c6ff99}
+#log .item:disabled{background:none;color:var(--dim);border-style:dashed;cursor:default;transform:none}
 </style>
 </head>
 <body>
@@ -301,6 +306,8 @@ const Story = (() => {
     ['core', 'Güçlenen çekirdek', s => s.core >= 2, ['Çekirdek güçlendi. İçinden bir ses geliyor… Sanki biri saat sayıyor.']],
     ['lab', 'Laboratuvar', s => s.lab >= 1, ['Laboratuvar açıldı. Eski notlarım burada: “Sessizlik bir kaza değildi.”', 'Bunu ben mi yazmışım? Hatırlamıyorum, {ad}.']],
     ['lv2', 'Haritadaki ışık', s => Game.level(s) >= 2, ['Haritada bir ışık belirdi: Kum Saati Çölü. Keşif sekmesinden bir ekip gönderebilirsin.']],
+    ['tut-map', 'Keşif rehberi', () => false, ['Burası Keşif haritası. Enerji ödeyip bir bölgeye ekip gönderirsin. Aynı anda tek ekip çıkabilir.', 'Süre dolunca “Tamamla”ya bas. Keşfedilen her bölge tüm üretimini kalıcı olarak artırır.', 'Aşağıdaki Medeniyet bölümünde de yeterince bölge keşfedince Kronos’un yapılarını yeniden kurarsın.']],
+    ['tut-rank', 'Sıralama rehberi', () => false, ['Burası Liderlik tablosu. Diğer bekçiler de kendi istasyonlarında zamanı onarıyor.', 'Toplam ürettiğin enerjiye göre ilk 20 bekçi listelenir. Enerji harcaman puanını düşürmez.', 'Listeye girersen adının yanında “(sen)” yazar. Bakalım kaçıncı sıraya çıkacaksın, {ad}.']],
     ['s-desert', 'Çöle yolculuk', sent('desert'), ['Ekip yola çıktı. Çölde her kum tanesi kayıp bir dakikadır. Dikkatli olsunlar.']],
     ['b-desert', 'Çölden dönüş', back('desert'), ['Ekip döndü! Keşif sekmesinde “Tamamla”ya bas, ne bulduklarını görelim.']],
     ['f-desert', 'Bölüm 1: Kum Saati Çölü', found('desert'), ['Bu kum saatinin üstünde benim mührüm var. Zamanı birisi buraya boşaltmış…', 'O birinin ben olmamasını umuyorum.'],
@@ -428,10 +435,21 @@ const Story = (() => {
       wrap.append(b);
     };
     add(intro[0], () => queue.push(() => cinema(...intro)));
-    EVENTS.filter(e => seen.has(e[0])).forEach(e => add(e[1], () => scene(e)));
+    EVENTS.forEach(e => {
+      if (seen.has(e[0])) return add(e[1], () => scene(e));
+      const b = document.createElement('button');
+      b.className = 'item'; b.textContent = '🔒 Kilitli sahne'; b.disabled = true;
+      wrap.append(b);
+    });
   }
 
-  return { begin, check, journal };
+  // Bir rehberi yalnızca ilk seferde oynatır
+  function explain(id) {
+    if (seen.has(id)) return;
+    seen.add(id); keep(); scene(EVENTS.find(e => e[0] === id)); run();
+  }
+
+  return { begin, check, journal, explain, seen: id => seen.has(id) };
 })();
 </script>
 <script>
@@ -458,6 +476,19 @@ const Story = (() => {
       el.style.order = done ? 2 : v >= q.goal ? 0 : 1;
     });
     $('badge').textContent = ready; $('badge').hidden = !ready;
+  }
+  const UNLOCK = { map: 2, rank: 3 };   // sekmenin açıldığı seviye
+  function gate(view) {
+    if (Game.level(S) >= UNLOCK[view]) return true;
+    toast(`Bu bölüm Seviye ${UNLOCK[view]} olunca açılır`);
+    return false;
+  }
+  function renderLocks() {
+    Object.entries(UNLOCK).forEach(([view, need]) => {
+      const locked = Game.level(S) < need, btn = $('nav-' + view);
+      btn.classList.toggle('locked', locked);
+      btn.classList.toggle('fresh', !locked && !Story.seen('tut-' + view));
+    });
   }
   function show(view) {
     ['station', 'map', 'quests', 'rank'].forEach(v => {
@@ -498,6 +529,7 @@ const Story = (() => {
     Story.check(S);
     $('hero').dataset.found = S.map.found.length;
     renderQuests();
+    renderLocks();
     $('energy').textContent = fmt(Math.floor(S.energy));
     $('rate').textContent = fmt(Game.rate(S));
     $('tapv').textContent = '+' + fmt(Game.tap(S));
@@ -566,6 +598,8 @@ const Story = (() => {
       }
     });
     $('nav-rank').onclick = async () => {
+      if (!gate('rank')) return;
+      Story.explain('tut-rank');
       show('rank'); $('board').textContent = 'Yükleniyor…';
       try {
         await save();
@@ -579,7 +613,7 @@ const Story = (() => {
         });
       } catch (e) { $('board').textContent = e.message; }
     };
-    $('nav-map').onclick = () => show('map');
+    $('nav-map').onclick = () => { if (gate('map')) { show('map'); Story.explain('tut-map'); render(); } };
     $('nav-station').onclick = () => show('station');
     $('nav-quests').onclick = () => show('quests');
     $('auth').hidden = true; $('game').hidden = false;
