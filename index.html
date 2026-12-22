@@ -56,6 +56,9 @@ nav em{font-style:normal;background:var(--blue);color:#04101f;border-radius:9px;
 #zones .bar{width:100%;margin:8px 0 4px}
 nav button{padding:12px 4px}
 #hero{display:block;width:100%;height:220px;touch-action:pan-y;cursor:grab}
+#board h3{flex:1}
+nav{gap:4px;padding-left:8px;padding-right:8px}
+nav button{font-size:12px}
 </style>
 </head>
 <body>
@@ -86,7 +89,8 @@ nav button{padding:12px 4px}
   <h2>Geliştirmeler</h2>
   <div id="list"></div>
   </div>
-  <div id="v-map" hidden><h2>Keşif</h2><p>Aynı anda bir ekip gönderebilirsin.</p><br><div id="zones"></div></div>
+  <div id="v-map" hidden><h2>Keşif</h2><p>Aynı anda bir ekip gönderebilirsin.</p><br><div id="zones"></div><h2>Medeniyet</h2><div id="eras"></div></div>
+  <div id="v-rank" hidden><h2>Liderlik tablosu</h2><p>Toplam üretilen enerjiye göre ilk 20.</p><br><div id="board"></div></div>
   <div id="v-quests" hidden><h2>Görevler</h2><div id="quests"></div></div>
   <p id="status" role="status"></p>
   <div id="toast" hidden></div>
@@ -94,6 +98,7 @@ nav button{padding:12px 4px}
     <button id="nav-station" class="on">⌂ İstasyon</button>
     <button id="nav-map">◎ Keşif <em id="dot" hidden>!</em></button>
     <button id="nav-quests">✦ Görevler <em id="badge" hidden></em></button>
+    <button id="nav-rank">♛ Sıralama</button>
   </nav>
 </main>
 <script>
@@ -101,7 +106,17 @@ nav button{padding:12px 4px}
 const DB = (() => {
   const URL_ = 'https://wdbnjmedcnlnxfgfzsxu.supabase.co/rest/v1/rpc/';
   const KEY = 'sb_publishable_zhVxuNMRjqjaDCF7aMYlSA_uKFY43tJ';
-  let token = null;
+  let token = null, taps = 0;
+  const queue = [];
+  async function send() {
+    const [action, arg, n] = queue.shift() || ['sync', '', taps];
+    if (action === 'sync') taps = 0;
+    let d;
+    try { d = await rpc('tk_action', { p_token: token, p_action: action, p_arg: arg, p_taps: n }); }
+    catch (e) { taps += n; throw e; }
+    if (d.map.trip) d.map.trip.end += Date.now() - d.now;   // sunucu saatinden cihaz saatine
+    return d;
+  }
   async function rpc(fn, body) {
     let r;
     try {
@@ -110,7 +125,7 @@ const DB = (() => {
     } catch (e) { throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
     const d = await r.json().catch(() => null);
     if (!r.ok) {
-      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_setup_v2.sql dosyasını Supabase’de çalıştır.');
+      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_update_v6.sql dosyasını Supabase’de çalıştır.');
       throw new Error((d?.message || 'Sunucu hatası') + ' (' + r.status + ')');
     }
     return d;
@@ -123,16 +138,11 @@ const DB = (() => {
   return {
     signIn: c => auth('tk_login', c),
     signUp: c => auth('tk_register', c),
-    load: async () => {
-      const d = await rpc('tk_load', { p_token: token });
-      if (!d) throw new Error('Oturum bulunamadı, tekrar giriş yap.');
-      return d;
-    },
-    save: async s => {
-      const v = await rpc('tk_save', { p_token: token, p: s });
-      if (v === null) return false;
-      s.version = v; return true;
-    }
+    tap: () => taps++,
+    queue: (action, arg) => { queue.push([action, arg, taps]); taps = 0; },
+    pending: () => queue.length,
+    send,
+    board: () => rpc('tk_board', { p_token: token })
   };
 })();
 </script>
@@ -153,7 +163,16 @@ const Game = (() => {
     ['forest', 'Yankı Ormanı', 12, 15000, 1800, 0.25],
     ['zero', 'Sıfır Noktası', 30, 100000, 7200, 0.5]
   ].map(([id, name, lv, price, secs, gain]) => ({ id, name, lv, price, secs, gain }));
-  const bonus = s => (1 + s.lab * 0.1) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
+  // [ad, gereken bölge sayısı, maliyet, bonus]; ilerleme map.era içinde kaydedilir
+  const eras = [['Saat Kulesi', 1, 1000, 0.2], ['Bilginler Arşivi', 2, 10000, 0.25],
+    ['Zaman Pazarı', 3, 60000, 0.35], ['Kronos Meydanı', 4, 300000, 0.5]]
+    .map(([name, need, price, gain]) => ({ name, need, price, gain }));
+  function restore(s, i) {
+    const e = eras[i];
+    if ((s.map.era || 0) !== i || s.map.found.length < e.need || s.energy < e.price) return false;
+    s.energy -= e.price; s.map.era = i + 1; return true;
+  }
+  const bonus = s => (1 + eras.slice(0, s.map?.era || 0).reduce((n, e) => n + e.gain, 0)) * (1 + s.lab * 0.1) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
   // Keşif başlat veya biten keşfi tamamla
   function explore(s, z) {
     const { found, trip } = s.map;
@@ -192,7 +211,7 @@ const Game = (() => {
     if (s.quests.includes(q.id) || q.value(s) < q.goal) return false;
     s.quests.push(q.id); add(s, q.reward); return true;
   }
-  return { zones, explore, quests, claim, OFFLINE_CAP, buildings, rate, tap, cost, level, add, buy };
+  return { eras, restore, zones, explore, quests, claim, OFFLINE_CAP, buildings, rate, tap, cost, level, add, buy };
 })();
 </script>
 <script>
@@ -200,7 +219,7 @@ const Game = (() => {
   const $ = id => document.getElementById(id);
   const fmt = n => n < 10000 ? String(Math.floor(n * 10) / 10).replace('.', ',')
     : new Intl.NumberFormat('tr', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
-  let S, last, saving = false, again = false, dead = false;
+  let S, last, job = null, dead = false;
 
   function tick() {
     const now = Date.now();
@@ -221,7 +240,7 @@ const Game = (() => {
     $('badge').textContent = ready; $('badge').hidden = !ready;
   }
   function show(view) {
-    ['station', 'map', 'quests'].forEach(v => {
+    ['station', 'map', 'quests', 'rank'].forEach(v => {
       $('v-' + v).hidden = v !== view;
       $('nav-' + v).classList.toggle('on', v === view);
     });
@@ -243,6 +262,15 @@ const Game = (() => {
       btn.textContent = done ? '✓' : mine ? (left ? '…' : 'Tamamla') : fmt(z.price) + ' ⚡';
       btn.disabled = dead || done || (mine ? left > 0 : !!trip || low || S.energy < z.price);
     });
+    const era = S.map.era || 0;
+    Game.eras.forEach((e, i) => {
+      const el = $('e-' + i), btn = el.querySelector('button'), done = i < era, locked = i > era || found.length < e.need;
+      el.querySelector('small').textContent = done ? 'Yeniden kuruldu' : i > era ? 'Önce önceki yapıyı kur'
+        : found.length < e.need ? `Keşfedilen bölge: ${found.length} / ${e.need}` : 'Kurulmaya hazır';
+      btn.textContent = done ? '✓' : fmt(e.price) + ' ⚡';
+      btn.disabled = dead || done || locked || S.energy < e.price;
+      if (i === era && !locked && S.energy >= e.price) ready = true;
+    });
     $('dot').hidden = !ready;
   }
   function render() {
@@ -263,51 +291,73 @@ const Game = (() => {
       $('n-' + b.id)?.classList.toggle('on', S[b.id] > 0);
     });
   }
-  async function save() {
-    if (dead) return;
-    if (saving) { again = true; return; }
-    saving = true;
+  // İşlemleri sırayla gönderir; son sözü sunucu söyler
+  async function sync() {
     try {
-      tick();
-      if (!await DB.save(S)) {
-        dead = true; $('tap').disabled = true;
-        $('status').textContent = 'Başka bir oturum kaydetmiş. Sayfayı yenile.';
-      } else $('status').textContent = 'Buluta kaydedildi';
-    } catch (e) { $('status').textContent = 'Kaydedilemedi, tekrar denenecek'; }
-    saving = false;
-    if (again) { again = false; save(); }
+      do {
+        const d = await DB.send();
+        if (!d.ok) toast('Sunucu işlemi onaylamadı');
+        if (!DB.pending()) { S = d; last = Date.now(); render(); }
+      } while (DB.pending());
+      $('status').textContent = 'Buluta kaydedildi';
+    } catch (e) { $('status').textContent = e.message; }
   }
+  const save = () => job ||= sync().finally(() => job = null);
   function toast(t) {
     $('toast').textContent = t; $('toast').hidden = false;
     setTimeout(() => $('toast').hidden = true, 4000);
   }
   async function start() {
-    const row = await DB.load();
+    const row = await DB.send();
     S = row; last = Date.now();
-    const gain = Game.rate(S) * Math.min(row.away, Game.OFFLINE_CAP);
-    Game.add(S, gain);
+    const gain = row.gain;
     $('list').innerHTML = Game.buildings.map(b =>
       `<article id="b-${b.id}"><i>${b.icon}</i><div><h3>${b.name}</h3><p>${b.desc}</p><small></small></div><button></button></article>`).join('');
     Game.buildings.forEach(b => $('b-' + b.id).querySelector('button').onclick = () => {
       tick();
-      if (!dead && Game.buy(S, b)) { render(); save(); }
+      if (!dead && Game.buy(S, b)) { DB.queue('buy', b.id); render(); save(); }
     });
     if (!Array.isArray(S.quests) || !S.map) throw new Error('timekeeper_update_v4.sql dosyasını Supabase’de çalıştır, sonra tekrar giriş yap.');
     $('quests').innerHTML = Game.quests.map(q =>
       `<article id="q-${q.id}"><div><h3>${q.name}</h3><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
     Game.quests.forEach(q => $('q-' + q.id).querySelector('button').onclick = () => {
       tick();
-      if (!dead && Game.claim(S, q)) { render(); save(); toast(`Ödül alındı: +${fmt(q.reward)} enerji`); }
+      if (!dead && Game.claim(S, q)) { DB.queue('quest', q.id); render(); save(); toast(`Ödül alındı: +${fmt(q.reward)} enerji`); }
     });
     $('zones').innerHTML = Game.zones.map(z =>
       `<article id="z-${z.id}"><div><h3>${z.name}</h3><p>Tüm üretime +%${Math.round(z.gain * 100)}</p><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
     Game.zones.forEach(z => $('z-' + z.id).querySelector('button').onclick = () => {
       tick();
       if (!dead && Game.explore(S, z)) {
+        DB.queue('explore', z.id);
         render(); save();
         if (S.map.found.includes(z.id)) toast(`${z.name} keşfedildi!`);
       }
     });
+    $('eras').innerHTML = Game.eras.map((e, i) =>
+      `<article id="e-${i}"><div><h3>${e.name}</h3><p>Tüm üretime +%${Math.round(e.gain * 100)}</p><small></small></div><button></button></article>`).join('');
+    Game.eras.forEach((e, i) => $('e-' + i).querySelector('button').onclick = () => {
+      tick();
+      if (!dead && Game.restore(S, i)) {
+        DB.queue('restore', String(i));
+        render(); save();
+        toast(i === Game.eras.length - 1 ? 'Zaman medeniyeti yeniden kuruldu!' : `${e.name} yeniden kuruldu`);
+      }
+    });
+    $('nav-rank').onclick = async () => {
+      show('rank'); $('board').textContent = 'Yükleniyor…';
+      try {
+        await save();
+        const rows = await DB.board();
+        $('board').textContent = '';
+        rows.forEach(r => {
+          const li = document.createElement('article'), name = document.createElement('h3'), score = document.createElement('small');
+          name.textContent = r.pos + '. ' + r.name + (r.me ? ' (sen)' : '');
+          score.textContent = fmt(r.total) + ' ⚡';
+          li.append(name, score); $('board').append(li);
+        });
+      } catch (e) { $('board').textContent = e.message; }
+    };
     $('nav-map').onclick = () => show('map');
     $('nav-station').onclick = () => show('station');
     $('nav-quests').onclick = () => show('quests');
@@ -335,7 +385,7 @@ const Game = (() => {
   $('up').onclick = () => login(true);
   $('tap').onclick = () => {
     if (dead) return;
-    tick(); Game.add(S, Game.tap(S)); S.taps++; render();
+    tick(); Game.add(S, Game.tap(S)); S.taps++; DB.tap(); render();
     const f = document.createElement('b');
     f.className = 'float'; f.textContent = '+' + fmt(Game.tap(S));
     $('station').append(f); setTimeout(() => f.remove(), 700);
