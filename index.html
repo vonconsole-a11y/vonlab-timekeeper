@@ -45,6 +45,17 @@ article button{min-width:88px;padding:11px 8px}
 #status{text-align:center;font-size:12px}
 #toast{position:fixed;left:16px;right:16px;bottom:24px;max-width:398px;margin:auto;padding:14px;background:#12264d;border:1px solid var(--gold);border-radius:14px;text-align:center}
 @media(prefers-reduced-motion:reduce){.ring,.float{animation:none}}
+#game{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#quests{display:flex;flex-direction:column}
+#quests .bar{width:100%;margin:8px 0 4px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;max-width:430px;margin:auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#070d1cf2;border-top:1px solid #1f335c}
+nav button{flex:1;background:none;color:var(--dim)}
+nav button.on{background:var(--card);color:var(--gold)}
+nav em{font-style:normal;background:var(--blue);color:#04101f;border-radius:9px;padding:1px 7px}
+#toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+#zones .bar{width:100%;margin:8px 0 4px}
+nav button{padding:12px 4px}
+#hero{display:block;width:100%;height:220px;touch-action:pan-y;cursor:grab}
 </style>
 </head>
 <body>
@@ -65,15 +76,25 @@ article button{min-width:88px;padding:11px 8px}
     <button id="out" class="ghost">Çıkış</button>
   </header>
   <div class="total"><strong id="energy">0</strong><p>zaman enerjisi, saniyede <b id="rate">0</b></p></div>
+  <div id="v-station">
   <div id="station">
     <div class="ring r1"></div><div class="ring r2"></div>
     <button id="tap" aria-label="Enerji topla"><span>Topla</span><b id="tapv"></b></button>
     <i class="node" id="n-gen">⚙</i><i class="node" id="n-lab">⚗</i><i class="node" id="n-hub">⌬</i>
   </div>
+  <canvas id="hero" aria-label="3D Zaman Bekçisi, döndürmek için sürükle"></canvas>
   <h2>Geliştirmeler</h2>
   <div id="list"></div>
+  </div>
+  <div id="v-map" hidden><h2>Keşif</h2><p>Aynı anda bir ekip gönderebilirsin.</p><br><div id="zones"></div></div>
+  <div id="v-quests" hidden><h2>Görevler</h2><div id="quests"></div></div>
   <p id="status" role="status"></p>
   <div id="toast" hidden></div>
+  <nav>
+    <button id="nav-station" class="on">⌂ İstasyon</button>
+    <button id="nav-map">◎ Keşif <em id="dot" hidden>!</em></button>
+    <button id="nav-quests">✦ Görevler <em id="badge" hidden></em></button>
+  </nav>
 </main>
 <script>
 // Supabase RPC katmanı. Oturum anahtarı yalnızca bellekte durur.
@@ -125,7 +146,25 @@ const Game = (() => {
     { id: 'lab',  icon: '⚗', name: 'Araştırma laboratuvarı', desc: 'Tüm üretime +%10', base: 250, growth: 1.6 },
     { id: 'hub',  icon: '⌬', name: 'Otomasyon merkezi', desc: 'Saniyede +8 enerji', base: 1000, growth: 1.2 }
   ];
-  const bonus = s => 1 + s.lab * 0.1;
+  // [id, ad, gereken seviye, maliyet, süre (sn), kalıcı üretim bonusu]
+  const zones = [
+    ['desert', 'Kum Saati Çölü', 2, 200, 60, 0.1],
+    ['harbor', 'Donmuş Anlar Limanı', 5, 2000, 300, 0.15],
+    ['forest', 'Yankı Ormanı', 12, 15000, 1800, 0.25],
+    ['zero', 'Sıfır Noktası', 30, 100000, 7200, 0.5]
+  ].map(([id, name, lv, price, secs, gain]) => ({ id, name, lv, price, secs, gain }));
+  const bonus = s => (1 + s.lab * 0.1) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
+  // Keşif başlat veya biten keşfi tamamla
+  function explore(s, z) {
+    const { found, trip } = s.map;
+    if (found.includes(z.id)) return false;
+    if (trip) {
+      if (trip.id !== z.id || Date.now() < trip.end) return false;
+      found.push(z.id); s.map.trip = null; return true;
+    }
+    if (level(s) < z.lv || s.energy < z.price) return false;
+    s.energy -= z.price; s.map.trip = { id: z.id, end: Date.now() + z.secs * 1000 }; return true;
+  }
   const rate = s => (s.gen + s.hub * 8) * bonus(s);
   const tap = s => s.core * bonus(s);
   const cost = (s, b) => Math.floor(b.base * b.growth ** (b.id === 'core' ? s.core - 1 : s[b.id]));
@@ -136,7 +175,24 @@ const Game = (() => {
     if (s.energy < c) return false;
     s.energy -= c; s[b.id]++; return true;
   }
-  return { OFFLINE_CAP, buildings, rate, tap, cost, level, add, buy };
+  // [id, başlık, ölçülen değer, hedef, ödül]
+  const quests = [
+    ['t1', '10 kez enerji topla', s => s.taps, 10, 25],
+    ['g1', 'Jeneratörü kur', s => s.gen, 1, 40],
+    ['c3', 'Çekirdeği 3. seviyeye çıkar', s => s.core, 3, 80],
+    ['g10', 'Jeneratörü 10. seviyeye çıkar', s => s.gen, 10, 250],
+    ['l1', 'Araştırma laboratuvarını kur', s => s.lab, 1, 300],
+    ['t200', '200 kez enerji topla', s => s.taps, 200, 500],
+    ['h1', 'Otomasyon merkezini kur', s => s.hub, 1, 800],
+    ['e10k', 'Toplam 10.000 enerji üret', s => s.total, 10000, 2000],
+    ['h10', 'Otomasyon merkezini 10. seviyeye çıkar', s => s.hub, 10, 5000],
+    ['e100k', 'Toplam 100.000 enerji üret', s => s.total, 100000, 15000]
+  ].map(([id, name, value, goal, reward]) => ({ id, name, value, goal, reward }));
+  function claim(s, q) {
+    if (s.quests.includes(q.id) || q.value(s) < q.goal) return false;
+    s.quests.push(q.id); add(s, q.reward); return true;
+  }
+  return { zones, explore, quests, claim, OFFLINE_CAP, buildings, rate, tap, cost, level, add, buy };
 })();
 </script>
 <script>
@@ -151,7 +207,48 @@ const Game = (() => {
     Game.add(S, Game.rate(S) * Math.min((now - last) / 1000, Game.OFFLINE_CAP));
     last = now;
   }
+  function renderQuests() {
+    let ready = 0;
+    Game.quests.forEach(q => {
+      const el = $('q-' + q.id), done = S.quests.includes(q.id), v = Math.min(q.value(S), q.goal), btn = el.querySelector('button');
+      if (!done && v >= q.goal) ready++;
+      el.querySelector('small').textContent = done ? 'Tamamlandı' : fmt(Math.floor(v)) + ' / ' + fmt(q.goal);
+      el.querySelector('.bar span').style.width = (done ? 100 : v / q.goal * 100) + '%';
+      btn.textContent = done ? '✓' : '+' + fmt(q.reward) + ' ⚡';
+      btn.disabled = done || v < q.goal || dead;
+      el.style.order = done ? 2 : v >= q.goal ? 0 : 1;
+    });
+    $('badge').textContent = ready; $('badge').hidden = !ready;
+  }
+  function show(view) {
+    ['station', 'map', 'quests'].forEach(v => {
+      $('v-' + v).hidden = v !== view;
+      $('nav-' + v).classList.toggle('on', v === view);
+    });
+    scrollTo(0, 0);
+  }
+  const time = t => t >= 3600 ? Math.floor(t / 3600) + ' sa ' + Math.floor(t % 3600 / 60) + ' dk'
+    : t >= 60 ? Math.floor(t / 60) + ' dk ' + t % 60 + ' sn' : t + ' sn';
+  function renderMap() {
+    let ready = false;
+    const { found, trip } = S.map;
+    Game.zones.forEach(z => {
+      const el = $('z-' + z.id), btn = el.querySelector('button'), done = found.includes(z.id);
+      const mine = trip?.id === z.id, left = mine ? Math.max(0, Math.ceil((trip.end - Date.now()) / 1000)) : 0;
+      const low = Game.level(S) < z.lv;
+      if (mine && !left) ready = true;
+      el.querySelector('small').textContent = done ? 'Keşfedildi, bonus etkin' : mine ? (left ? 'Keşif sürüyor: ' + time(left) : 'Keşif ekibi döndü')
+        : low ? 'Seviye ' + z.lv + ' gerekli' : 'Süre: ' + time(z.secs);
+      el.querySelector('.bar span').style.width = (done ? 100 : mine ? Math.min(100, 100 - left / z.secs * 100) : 0) + '%';
+      btn.textContent = done ? '✓' : mine ? (left ? '…' : 'Tamamla') : fmt(z.price) + ' ⚡';
+      btn.disabled = dead || done || (mine ? left > 0 : !!trip || low || S.energy < z.price);
+    });
+    $('dot').hidden = !ready;
+  }
   function render() {
+    renderMap();
+    $('hero').dataset.found = S.map.found.length;
+    renderQuests();
     $('energy').textContent = fmt(Math.floor(S.energy));
     $('rate').textContent = fmt(Game.rate(S));
     $('tapv').textContent = '+' + fmt(Game.tap(S));
@@ -195,6 +292,25 @@ const Game = (() => {
       tick();
       if (!dead && Game.buy(S, b)) { render(); save(); }
     });
+    if (!Array.isArray(S.quests) || !S.map) throw new Error('timekeeper_update_v4.sql dosyasını Supabase’de çalıştır, sonra tekrar giriş yap.');
+    $('quests').innerHTML = Game.quests.map(q =>
+      `<article id="q-${q.id}"><div><h3>${q.name}</h3><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
+    Game.quests.forEach(q => $('q-' + q.id).querySelector('button').onclick = () => {
+      tick();
+      if (!dead && Game.claim(S, q)) { render(); save(); toast(`Ödül alındı: +${fmt(q.reward)} enerji`); }
+    });
+    $('zones').innerHTML = Game.zones.map(z =>
+      `<article id="z-${z.id}"><div><h3>${z.name}</h3><p>Tüm üretime +%${Math.round(z.gain * 100)}</p><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
+    Game.zones.forEach(z => $('z-' + z.id).querySelector('button').onclick = () => {
+      tick();
+      if (!dead && Game.explore(S, z)) {
+        render(); save();
+        if (S.map.found.includes(z.id)) toast(`${z.name} keşfedildi!`);
+      }
+    });
+    $('nav-map').onclick = () => show('map');
+    $('nav-station').onclick = () => show('station');
+    $('nav-quests').onclick = () => show('quests');
     $('auth').hidden = true; $('game').hidden = false;
     if (gain >= 1) toast(`Sen yokken istasyon ${fmt(gain)} enerji üretti`);
     render(); save();
@@ -219,12 +335,90 @@ const Game = (() => {
   $('up').onclick = () => login(true);
   $('tap').onclick = () => {
     if (dead) return;
-    tick(); Game.add(S, Game.tap(S)); render();
+    tick(); Game.add(S, Game.tap(S)); S.taps++; render();
     const f = document.createElement('b');
     f.className = 'float'; f.textContent = '+' + fmt(Game.tap(S));
     $('station').append(f); setTimeout(() => f.remove(), 700);
   };
   $('out').onclick = async () => { await save(); location.reload(); };
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// 3D Zaman Bekçisi: kodla modellendi, ek dosya gerektirmez
+(() => {
+  const cv = document.getElementById('hero');
+  if (!window.THREE) { cv.hidden = true; return; }
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); }
+  catch (e) { cv.hidden = true; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  cam.position.set(0, 1.6, 7); cam.lookAt(0, 1.25, 0);
+  scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x10142a, 1));
+  const sun = new THREE.DirectionalLight(0xffe2a8, 0.9); sun.position.set(3, 4, 5); scene.add(sun);
+
+  const mat = (color, glow) => new THREE.MeshStandardMaterial(
+    { color, roughness: 0.45, metalness: 0.4, emissive: glow ? color : 0 });
+  const navy = mat(0x243b74), dark = mat(0x0b1228), gold = mat(0xe7b85a), blue = mat(0x39c6ff, true);
+  const hero = new THREE.Group(); scene.add(hero);
+  function part(geo, m, x, y, z, parent = hero) {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o;
+  }
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const ball = r => new THREE.SphereGeometry(r, 24, 18);
+  const cyl = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 24);
+
+  part(cyl(0.38, 0.72, 1.15), navy, 0, 0.95, 0);             // palto
+  part(cyl(0.52, 0.55, 0.1), gold, 0, 0.9, 0);               // kemer
+  part(ball(0.13), blue, 0, 1.2, 0.5);                       // zaman çekirdeği
+  [-0.24, 0.24].forEach(x => part(box(0.26, 0.4, 0.36), dark, x, 0.2, 0.04));
+  const head = new THREE.Group(); head.position.y = 1.92; hero.add(head);
+  part(ball(0.42), gold, 0, 0, 0, head);
+  part(box(0.56, 0.22, 0.2), dark, 0, 0.02, 0.33, head);      // vizör
+  [-0.13, 0.13].forEach(x => part(ball(0.055), blue, x, 0.02, 0.45, head));
+  part(cyl(0.5, 0.5, 0.07), dark, 0, 0.32, 0, head);          // şapka
+  part(cyl(0.27, 0.32, 0.34), navy, 0, 0.5, 0, head);
+  const arms = [-1, 1].map(side => {
+    const a = new THREE.Group(); a.position.set(side * 0.5, 1.45, 0); hero.add(a);
+    part(cyl(0.1, 0.12, 0.66), navy, 0, -0.3, 0, a);
+    part(ball(0.14), gold, 0, -0.68, 0, a);
+    a.rotation.z = side * 0.3; return a;
+  });
+  const halo = part(new THREE.TorusGeometry(0.85, 0.035, 8, 60), gold, 0, 1.6, -0.45);
+  part(new THREE.TorusGeometry(1.1, 0.025, 8, 60), blue, 0, 0, 0).rotation.x = Math.PI / 2;
+  // Keşfedilen her bölge bir kristal kazandırır
+  const gems = [0, 1, 2, 3].map(() => part(new THREE.OctahedronGeometry(0.14), blue, 0, 0, 0, scene));
+
+  let turn = 0, drag = null, cheer = 0;
+  cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (drag !== null) { turn += (e.clientX - drag) * 0.012; drag = e.clientX; } };
+  cv.onpointerup = cv.onpointercancel = () => drag = null;
+  document.getElementById('tap').addEventListener('click', () => cheer = 1);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w = 0;
+  renderer.setAnimationLoop(ms => {
+    if (!cv.clientWidth) return;                             // görünmüyorsa çizme
+    if (w !== cv.clientWidth) {
+      w = cv.clientWidth; renderer.setSize(w, cv.clientHeight, false);
+      cam.aspect = w / cv.clientHeight; cam.updateProjectionMatrix();
+    }
+    const t = calm ? 0 : ms / 1000;
+    cheer = Math.max(0, cheer - 0.04);
+    hero.rotation.y = turn + Math.sin(t * 0.6) * 0.25;
+    hero.position.y = Math.sin(cheer * Math.PI) * 0.3;
+    head.position.y = 1.92 + Math.sin(t * 2) * 0.025;
+    arms[0].rotation.x = Math.sin(t * 2) * 0.1;
+    arms[1].rotation.z = 0.3 + cheer * 2.2;
+    halo.rotation.z = t * 0.5;
+    gems.forEach((g, i) => {
+      g.visible = i < Number(cv.dataset.found || 0);
+      const a = t + i * Math.PI / 2;
+      g.position.set(Math.cos(a) * 1.35, 1.3 + Math.sin(a * 2) * 0.15, Math.sin(a) * 1.35);
+      g.rotation.y = t * 2;
+    });
+    renderer.render(scene, cam);
+  });
 })();
 </script>
 </body>
