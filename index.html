@@ -1,19 +1,220 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yeni Sayfa</title>
-
-    <style>
-
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TIMEKEEPER</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050914;--card:#0d1730;--blue:#39c6ff;--gold:#e7b85a;--text:#e8f1ff;--dim:#8fa3c8;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{background:radial-gradient(circle at 50% 25%,#122752,var(--bg) 65%) fixed var(--bg);color:var(--text);font:500 15px 'Chakra Petch',system-ui,sans-serif;min-height:100dvh}
+#auth,#game{max-width:430px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+#auth{text-align:center;padding-top:18vh}
+h1{color:var(--gold);letter-spacing:4px;font-size:32px}
+p,small{color:var(--dim)}
+form{display:grid;gap:10px;margin:28px 0 12px}
+input,button{font:inherit;border-radius:12px;padding:13px;border:1px solid #27406e;background:var(--card);color:var(--text)}
+button{background:linear-gradient(#f4cf7c,var(--gold));color:#1a1204;border:0;font-weight:700;touch-action:manipulation;cursor:pointer}
+button:active{transform:scale(.96)}
+button:disabled{background:#1b294a;color:var(--dim)}
+.ghost{background:none;color:var(--dim);border:1px solid #27406e}
+header{display:flex;justify-content:space-between;align-items:center}
+header button{padding:6px 12px}
+.bar{display:block;width:130px;height:6px;background:#1b294a;border-radius:4px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--gold)}
+.total{text-align:center;margin-top:14px}
+.total strong{font-size:46px;color:var(--blue);text-shadow:0 0 18px #39c6ff88;font-variant-numeric:tabular-nums}
+#station{position:relative;width:270px;height:270px;margin:14px auto}
+.ring{position:absolute;inset:8px;border-radius:50%;border:2px dashed #39c6ff66;animation:spin 30s linear infinite;pointer-events:none}
+.r2{inset:36px;border:6px double var(--gold);border-left-color:transparent;animation:spin 14s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+#tap{position:absolute;inset:66px;border-radius:50%;background:radial-gradient(#bdefff,#1689d8 45%,#082452 75%);box-shadow:0 0 45px #39c6ff99;color:#fff;text-shadow:0 1px 6px #000}
+#tap span,#tap b{display:block;font-size:20px}
+.node{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid #27406e;display:grid;place-items:center;font:22px system-ui;color:#3b4d72}
+.node.on{color:var(--gold);border-color:var(--gold);box-shadow:0 0 14px #e7b85a88}
+#n-gen{left:0;top:30px}#n-lab{right:0;top:30px}#n-hub{left:112px;bottom:-4px}
+.float{position:absolute;left:50%;top:70px;color:var(--gold);font-size:22px;pointer-events:none;animation:up .7s forwards}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+h2{font-size:18px;margin:22px 0 10px}
+article{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid #1f335c;border-radius:16px;padding:12px;margin-bottom:10px}
+article i{font:26px system-ui;color:var(--blue);width:32px;text-align:center}
+article div{flex:1}article h3{font-size:15px}article p{font-size:13px}article small{color:var(--gold)}
+article button{min-width:88px;padding:11px 8px}
+#status{text-align:center;font-size:12px}
+#toast{position:fixed;left:16px;right:16px;bottom:24px;max-width:398px;margin:auto;padding:14px;background:#12264d;border:1px solid var(--gold);border-radius:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){.ring,.float{animation:none}}
+</style>
 </head>
 <body>
+<section id="auth">
+  <h1>TIMEKEEPER</h1>
+  <p>Terk edilmiş zaman istasyonu yeni bekçisini bekliyor.</p>
+  <form id="form">
+    <input id="user" placeholder="Kullanıcı adı" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20">
+    <input id="pass" type="password" placeholder="Şifre" autocomplete="current-password">
+    <button id="in">Giriş yap</button>
+    <button id="up" type="button" class="ghost">Hesap oluştur</button>
+  </form>
+  <p id="msg" role="status"></p>
+</section>
+<main id="game" hidden>
+  <header>
+    <span class="lv">Seviye <b id="level">1</b><span class="bar"><span id="xp"></span></span></span>
+    <button id="out" class="ghost">Çıkış</button>
+  </header>
+  <div class="total"><strong id="energy">0</strong><p>zaman enerjisi, saniyede <b id="rate">0</b></p></div>
+  <div id="station">
+    <div class="ring r1"></div><div class="ring r2"></div>
+    <button id="tap" aria-label="Enerji topla"><span>Topla</span><b id="tapv"></b></button>
+    <i class="node" id="n-gen">⚙</i><i class="node" id="n-lab">⚗</i><i class="node" id="n-hub">⌬</i>
+  </div>
+  <h2>Geliştirmeler</h2>
+  <div id="list"></div>
+  <p id="status" role="status"></p>
+  <div id="toast" hidden></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Supabase katmanı. Oturum yalnızca bellekte durur, cihaza hiçbir şey yazılmaz.
+const DB = (() => {
+  const client = supabase.createClient(
+    'https://wdbnjmedcnlnxfgfzsxu.supabase.co',
+    'sb_publishable_zhVxuNMRjqjaDCF7aMYlSA_uKFY43tJ',
+    { auth: { persistSession: false } });
+  const check = ({ data, error }) => { if (error) throw error; return data; };
+  return {
+    signIn: async (c) => check(await client.auth.signInWithPassword(c)),
+    signUp: async (c) => check(await client.auth.signUp(c)),
+    load: async () => check(await client.rpc('tk_load')),
+    // version eşleşmezse (başka cihaz kaydetmişse) false döner
+    save: async (s) => {
+      const { user_id, energy, total, core, gen, lab, hub, version } = s;
+      const rows = check(await client.from('timekeeper_saves')
+        .update({ energy, total, core, gen, lab, hub, version: version + 1 })
+        .eq('user_id', user_id).eq('version', version).select('version'));
+      if (rows.length) s.version = rows[0].version;
+      return rows.length > 0;
+    }
+  };
+})();
+</script>
+<script>
+// Ekonomi kuralları (arayüzden bağımsız)
+const Game = (() => {
+  const OFFLINE_CAP = 8 * 3600;
+  const buildings = [
+    { id: 'core', icon: '◉', name: 'Enerji çekirdeği', desc: 'Her dokunuşa +1 enerji', base: 15, growth: 1.18 },
+    { id: 'gen',  icon: '⚙', name: 'Zaman jeneratörü', desc: 'Saniyede +1 enerji', base: 20, growth: 1.15 },
+    { id: 'lab',  icon: '⚗', name: 'Araştırma laboratuvarı', desc: 'Tüm üretime +%10', base: 250, growth: 1.6 },
+    { id: 'hub',  icon: '⌬', name: 'Otomasyon merkezi', desc: 'Saniyede +8 enerji', base: 1000, growth: 1.2 }
+  ];
+  const bonus = s => 1 + s.lab * 0.1;
+  const rate = s => (s.gen + s.hub * 8) * bonus(s);
+  const tap = s => s.core * bonus(s);
+  const cost = (s, b) => Math.floor(b.base * b.growth ** (b.id === 'core' ? s.core - 1 : s[b.id]));
+  const level = s => Math.floor(Math.sqrt(s.total / 100)) + 1;
+  const add = (s, n) => { s.energy += n; s.total += n; };
+  function buy(s, b) {
+    const c = cost(s, b);
+    if (s.energy < c) return false;
+    s.energy -= c; s[b.id]++; return true;
+  }
+  return { OFFLINE_CAP, buildings, rate, tap, cost, level, add, buy };
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fmt = n => n < 10000 ? String(Math.floor(n * 10) / 10).replace('.', ',')
+    : new Intl.NumberFormat('tr', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
+  let S, last, saving = false, again = false, dead = false;
 
-
-    <script>
-
-    </script>
+  function tick() {
+    const now = Date.now();
+    Game.add(S, Game.rate(S) * Math.min((now - last) / 1000, Game.OFFLINE_CAP));
+    last = now;
+  }
+  function render() {
+    $('energy').textContent = fmt(Math.floor(S.energy));
+    $('rate').textContent = fmt(Game.rate(S));
+    $('tapv').textContent = '+' + fmt(Game.tap(S));
+    const lv = Game.level(S), from = 100 * (lv - 1) ** 2, to = 100 * lv ** 2;
+    $('level').textContent = lv;
+    $('xp').style.width = (S.total - from) / (to - from) * 100 + '%';
+    Game.buildings.forEach(b => {
+      const c = Game.cost(S, b), el = $('b-' + b.id);
+      el.querySelector('small').textContent = 'Seviye ' + S[b.id];
+      el.querySelector('button').textContent = fmt(c) + ' ⚡';
+      el.querySelector('button').disabled = S.energy < c || dead;
+      $('n-' + b.id)?.classList.toggle('on', S[b.id] > 0);
+    });
+  }
+  async function save() {
+    if (dead) return;
+    if (saving) { again = true; return; }
+    saving = true;
+    try {
+      tick();
+      if (!await DB.save(S)) {
+        dead = true; $('tap').disabled = true;
+        $('status').textContent = 'Başka bir oturum kaydetmiş. Sayfayı yenile.';
+      } else $('status').textContent = 'Buluta kaydedildi';
+    } catch (e) { $('status').textContent = 'Kaydedilemedi, tekrar denenecek'; }
+    saving = false;
+    if (again) { again = false; save(); }
+  }
+  function toast(t) {
+    $('toast').textContent = t; $('toast').hidden = false;
+    setTimeout(() => $('toast').hidden = true, 4000);
+  }
+  async function start() {
+    const row = await DB.load();
+    S = row; last = Date.now();
+    const gain = Game.rate(S) * Math.min(row.away, Game.OFFLINE_CAP);
+    Game.add(S, gain);
+    $('list').innerHTML = Game.buildings.map(b =>
+      `<article id="b-${b.id}"><i>${b.icon}</i><div><h3>${b.name}</h3><p>${b.desc}</p><small></small></div><button></button></article>`).join('');
+    Game.buildings.forEach(b => $('b-' + b.id).querySelector('button').onclick = () => {
+      tick();
+      if (!dead && Game.buy(S, b)) { render(); save(); }
+    });
+    $('auth').hidden = true; $('game').hidden = false;
+    if (gain >= 1) toast(`Sen yokken istasyon ${fmt(gain)} enerji üretti`);
+    render(); save();
+    setInterval(() => { tick(); render(); }, 250);
+    setInterval(save, 10000);
+    document.addEventListener('visibilitychange', save);
+  }
+  async function login(isNew) {
+    const name = $('user').value.trim().toLowerCase(), password = $('pass').value;
+    if (!/^[a-z0-9_]{3,20}$/.test(name) || password.length < 6)
+      return $('msg').textContent = 'Kullanıcı adı 3-20 karakter (İngilizce harf, rakam, _), şifre en az 6 karakter olmalı.';
+    // Supabase Auth e-posta ister: kullanıcı adından içeride sabit bir adres üretilir
+    const email = name + '@timekeeper-user.com';
+    $('in').disabled = $('up').disabled = true; $('msg').textContent = 'Bağlanıyor…';
+    try {
+      const d = await DB[isNew ? 'signUp' : 'signIn']({ email, password });
+      if (!d.session) $('msg').textContent = 'Supabase ayarlarında “Confirm email” hâlâ açık. Kapatıp başka bir kullanıcı adıyla dene.';
+      else await start();
+    } catch (e) {
+      $('msg').textContent = /invalid login/i.test(e.message) ? 'Kullanıcı adı veya şifre yanlış.'
+        : /already registered/i.test(e.message) ? 'Bu kullanıcı adı alınmış.' : 'Olmadı: ' + e.message;
+    }
+    $('in').disabled = $('up').disabled = false;
+  }
+  $('form').onsubmit = e => { e.preventDefault(); login(false); };
+  $('up').onclick = () => login(true);
+  $('tap').onclick = () => {
+    if (dead) return;
+    tick(); Game.add(S, Game.tap(S)); render();
+    const f = document.createElement('b');
+    f.className = 'float'; f.textContent = '+' + fmt(Game.tap(S));
+    $('station').append(f); setTimeout(() => f.remove(), 700);
+  };
+  $('out').onclick = async () => { await save(); location.reload(); };
+})();
+</script>
 </body>
 </html>
