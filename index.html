@@ -256,12 +256,11 @@ const Game = (() => {
 })();
 </script>
 <script>
-// Ses: müzik tarayıcıda canlı üretilir (dosya gerekmez), konuşma cihazın Türkçe sesiyle okunur
+// Ses: müzik ve robot konuşması tarayıcıda canlı üretilir (dosya gerekmez)
 const Sound = (() => {
   let on = true;
   try { on = localStorage.getItem('tk-sound') !== 'off'; } catch (e) {}
-  let ctx, master, music, echo, mood = 'calm', step = 0, next = 0, blipTimer = 0, current = null;
-  const synth = window.speechSynthesis;
+  let ctx, master, music, echo, mood = 'calm', step = 0, next = 0, blipTimer = 0;
   const BEAT = 0.5;
   const hz = n => 440 * 2 ** ((n - 69) / 12);
   // Her ruh hali dört akor (MIDI notaları)
@@ -300,7 +299,6 @@ const Sound = (() => {
   }
   // Tarayıcılar sesi yalnızca bir dokunuştan sonra açar
   function unlock() {
-    if (synth && on) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!ctx) {
@@ -317,31 +315,23 @@ const Sound = (() => {
   const duck = low => ctx && music.gain.setTargetAtTime(low ? 0.3 : 1, ctx.currentTime, 0.3);
 
   function hush() {
-    clearInterval(blipTimer); current = null; synth?.cancel(); duck(false);
+    clearInterval(blipTimer); duck(false);
   }
-  // Cihazda Türkçe ses yoksa Aren’in robot mırıltısı
-  function blips(text, low) {
-    if (!ctx) return;
-    let left = Math.min(40, Math.ceil(text.length / 3));
-    blipTimer = setInterval(() => {
-      note((low ? 190 : 300) + Math.random() * 120, ctx.currentTime, 0.07, 0.07, 'square', master);
-      if (--left <= 0) { clearInterval(blipTimer); duck(false); }
-    }, 90);
-  }
-  // who: 'aren' veya 'narrator'
+  // Robot konuşması: "bıdı bıdı". who: 'aren' veya 'narrator'
   function say(text, who) {
     hush();
-    if (!on) return;
+    if (!on || !ctx) return;
     duck(true);
-    const voices = synth?.getVoices() || [];
-    const voice = voices.find(v => /^tr/i.test(v.lang));
-    if (!synth || (voices.length && !voice)) return blips(text, who === 'aren');
-    const u = current = new SpeechSynthesisUtterance(text.replace(/[“”…]/g, m => m === '…' ? '.' : ''));
-    u.lang = 'tr-TR'; if (voice) u.voice = voice;
-    u.pitch = who === 'aren' ? 0.7 : 1; u.rate = who === 'aren' ? 0.95 : 0.9;
-    u.onend = () => { if (current === u) duck(false); };
-    u.onerror = () => { if (current === u) { duck(false); blips(text, who === 'aren'); } };
-    synth.speak(u);
+    const base = who === 'aren' ? 180 : 260;
+    let i = 0;
+    blipTimer = setInterval(() => {
+      const ch = text[i];
+      if (ch === undefined) return hush();
+      i += 3;
+      if (!/\p{L}|\d/u.test(ch)) return;          // boşluk ve noktalamada kısa es
+      const pitch = base * [1, 1.25, 0.85, 1.5, 1.12][ch.charCodeAt(0) % 5];
+      note(pitch, ctx.currentTime, 0.075, 0.07, 'square', master, 0.008);
+    }, 84);                                          // daktilo hızıyla aynı: 3 harf = 84 ms
   }
 
   const paint = () => document.querySelectorAll('[data-sound]').forEach(b => {
@@ -462,7 +452,7 @@ const Story = (() => {
     }, 28);
     return {
       done: () => target.textContent === text,
-      finish: () => { clearInterval(id); target.textContent = text; }
+      finish: () => { clearInterval(id); target.textContent = text; Sound.hush(); }
     };
   }
 
