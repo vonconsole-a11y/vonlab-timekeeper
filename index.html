@@ -98,6 +98,8 @@ nav button.locked::after{content:' 🔒'}
 nav button.locked em{display:none}
 nav button.fresh{color:var(--blue);box-shadow:0 0 12px #39c6ff99}
 #log .item:disabled{background:none;color:var(--dim);border-style:dashed;cursor:default;transform:none}
+.bar{width:90px}
+header button{padding:6px 9px}
 </style>
 </head>
 <body>
@@ -115,7 +117,7 @@ nav button.fresh{color:var(--blue);box-shadow:0 0 12px #39c6ff99}
 <main id="game" hidden>
   <header>
     <span class="lv">Seviye <b id="level">1</b><span class="bar"><span id="xp"></span></span></span>
-    <span><button id="story" class="ghost">📖 Hikâye</button> <button id="out" class="ghost">Çıkış</button></span>
+    <span><button class="ghost" data-sound>🔊</button> <button id="story" class="ghost">📖 Hikâye</button> <button id="out" class="ghost">Çıkış</button></span>
   </header>
   <div class="total"><strong id="energy">0</strong><p>zaman enerjisi, saniyede <b id="rate">0</b></p></div>
   <div id="v-station">
@@ -254,6 +256,115 @@ const Game = (() => {
 })();
 </script>
 <script>
+// Ses: müzik tarayıcıda canlı üretilir (dosya gerekmez), konuşma cihazın Türkçe sesiyle okunur
+const Sound = (() => {
+  let on = true;
+  try { on = localStorage.getItem('tk-sound') !== 'off'; } catch (e) {}
+  let ctx, master, music, echo, mood = 'calm', step = 0, next = 0, blipTimer = 0, current = null;
+  const synth = window.speechSynthesis;
+  const BEAT = 0.5;
+  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  // Her ruh hali dört akor (MIDI notaları)
+  const CHORDS = {
+    calm: [[57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62]],
+    dark: [[45, 52, 60], [44, 51, 59], [41, 48, 56], [40, 47, 56]],
+    dawn: [[48, 55, 64], [55, 59, 67], [57, 64, 72], [53, 60, 69]]
+  };
+
+  function note(freq, at, len, vol, type = 'sine', out = music, attack = 0.02) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g); g.connect(out); o.start(at); o.stop(at + len + 0.05);
+  }
+  // Saat tıkırtısı, yumuşak akorlar ve müzik kutusu melodisi
+  function beat(i, at) {
+    const chord = CHORDS[mood][Math.floor(i / 8) % 4];
+    note(i % 2 ? 1500 : 2100, at, 0.04, 0.025, 'square', music, 0.002);
+    if (i % 8 === 0) {
+      chord.forEach(n => note(hz(n), at, BEAT * 9, 0.05, 'triangle', music, 1.2));
+      note(hz(chord[0] - 12), at, BEAT * 8, 0.09, 'sine', music, 0.4);
+    }
+    const tune = [0, 2, 1, -1, 2, 1, 0, -1][i % 8];
+    if (tune >= 0) {
+      const f = hz(chord[tune] + (mood === 'dark' ? 12 : 24));
+      note(f, at, 1.2, 0.045); note(f, at, 1.2, 0.02, 'sine', echo);
+    }
+  }
+  function schedule() {
+    if (!ctx || ctx.state !== 'running') return;
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.1;
+    while (next < ctx.currentTime + 0.6) { beat(step++, next); next += BEAT; }
+  }
+  // Tarayıcılar sesi yalnızca bir dokunuştan sonra açar
+  function unlock() {
+    if (synth && on) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!ctx) {
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
+      music = ctx.createGain(); music.connect(master);
+      echo = ctx.createDelay(); echo.delayTime.value = BEAT * 0.75;
+      const back = ctx.createGain(); back.gain.value = 0.35;
+      echo.connect(back); back.connect(echo); echo.connect(music);
+      setInterval(schedule, 200);
+    }
+    ctx.resume();
+  }
+  const duck = low => ctx && music.gain.setTargetAtTime(low ? 0.3 : 1, ctx.currentTime, 0.3);
+
+  function hush() {
+    clearInterval(blipTimer); current = null; synth?.cancel(); duck(false);
+  }
+  // Cihazda Türkçe ses yoksa Aren’in robot mırıltısı
+  function blips(text, low) {
+    if (!ctx) return;
+    let left = Math.min(40, Math.ceil(text.length / 3));
+    blipTimer = setInterval(() => {
+      note((low ? 190 : 300) + Math.random() * 120, ctx.currentTime, 0.07, 0.07, 'square', master);
+      if (--left <= 0) { clearInterval(blipTimer); duck(false); }
+    }, 90);
+  }
+  // who: 'aren' veya 'narrator'
+  function say(text, who) {
+    hush();
+    if (!on) return;
+    duck(true);
+    const voices = synth?.getVoices() || [];
+    const voice = voices.find(v => /^tr/i.test(v.lang));
+    if (!synth || (voices.length && !voice)) return blips(text, who === 'aren');
+    const u = current = new SpeechSynthesisUtterance(text.replace(/[“”…]/g, m => m === '…' ? '.' : ''));
+    u.lang = 'tr-TR'; if (voice) u.voice = voice;
+    u.pitch = who === 'aren' ? 0.7 : 1; u.rate = who === 'aren' ? 0.95 : 0.9;
+    u.onend = () => { if (current === u) duck(false); };
+    u.onerror = () => { if (current === u) { duck(false); blips(text, who === 'aren'); } };
+    synth.speak(u);
+  }
+
+  const paint = () => document.querySelectorAll('[data-sound]').forEach(b => {
+    b.textContent = on ? '🔊' : '🔇';
+    b.setAttribute('aria-label', on ? 'Sesi kapat' : 'Sesi aç');
+  });
+  function toggle() {
+    on = !on;
+    try { localStorage.setItem('tk-sound', on ? 'on' : 'off'); } catch (e) {}
+    if (on) unlock(); else hush();
+    if (ctx) master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05);
+    paint();
+  }
+  document.addEventListener('click', e => { if (e.target.closest('[data-sound]')) toggle(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hush(); ctx?.suspend(); } else ctx?.resume();
+  });
+  addEventListener('pagehide', hush);
+
+  return { unlock, say, hush, paint, mood: m => mood = m };
+})();
+</script>
+<script>
 // Hikâye motoru: sinematikler, konuşmalar ve hikâye defteri
 const Story = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -359,30 +470,37 @@ const Story = (() => {
   function play(box, pages, draw) {
     return new Promise(resolve => {
       let i = 0, t, at;
-      const end = () => { t?.finish(); box.remove(); resolve(); };
+      const end = () => { t?.finish(); Sound.hush(); Sound.mood('calm'); box.remove(); resolve(); };
       const page = () => { t = draw(pages[i], i); at = Date.now(); };
       box.onclick = e => {
+        if (e.target.dataset.sound !== undefined) return;
         if (Date.now() - at < 500) return;
         if (e.target.dataset.skip !== undefined) return end();
         if (!t.done()) return t.finish();
         if (++i < pages.length) page(); else end();
       };
       page();
+      Sound.paint();
       box.querySelector('[data-next]').focus({ preventScroll: true });
     });
   }
 
   const cinema = (title, frames) => {
-    const box = el('cine', `<div class="lb"><button data-skip>Atla ⏭</button></div><div id="art"></div><div id="cap"><b></b><p></p></div><div class="lb low"><button data-next>Devam ▸</button></div>`);
+    const box = el('cine', `<div class="lb"><button data-sound></button>&nbsp;<button data-skip>Atla ⏭</button></div><div id="art"></div><div id="cap"><b></b><p></p></div><div class="lb low"><button data-next>Devam ▸</button></div>`);
     box.querySelector('#cap b').textContent = title;
     return play(box, frames, ([art, text]) => {
       box.querySelector('#art').innerHTML = ART[art];
+      Sound.mood(art === 'dawn' ? 'dawn' : ['stop', 'zero'].includes(art) ? 'dark' : 'calm');
+      Sound.say(fill(text), 'narrator');
       return typer(box.querySelector('#cap p'), fill(text));
     });
   };
   const talk = lines => {
-    const box = el('talk', `<div class="dlg">${portrait}<div class="say"><b>Bekçi Aren</b><p></p><small><button data-next>Devam ▸</button></small></div></div>`);
-    return play(box, lines, text => typer(box.querySelector('p'), fill(text)));
+    const box = el('talk', `<div class="dlg">${portrait}<div class="say"><b>Bekçi Aren</b><p></p><small><button data-sound></button> <button data-next>Devam ▸</button></small></div></div>`);
+    return play(box, lines, text => {
+      Sound.say(fill(text), 'aren');
+      return typer(box.querySelector('p'), fill(text));
+    });
   };
 
   async function run() {
@@ -620,6 +738,7 @@ const Story = (() => {
     if (gain >= 1) toast(`Sen yokken istasyon ${fmt(gain)} enerji üretti`);
     Story.begin($('user').value.trim().toLowerCase(), S);
     $('story').onclick = Story.journal;
+    Sound.paint();
     render(); save();
     setInterval(() => { tick(); render(); }, 250);
     setInterval(save, 10000);
@@ -629,6 +748,7 @@ const Story = (() => {
     const name = $('user').value.trim().toLowerCase(), password = $('pass').value;
     if (!/^[a-z0-9_]{3,20}$/.test(name) || password.length < 6)
       return $('msg').textContent = 'Kullanıcı adı 3-20 karakter (İngilizce harf, rakam, _), şifre en az 6 karakter olmalı.';
+    Sound.unlock();
     $('in').disabled = $('up').disabled = true; $('msg').textContent = 'Bağlanıyor…';
     try {
       await DB[isNew ? 'signUp' : 'signIn']({ username: name, password });
