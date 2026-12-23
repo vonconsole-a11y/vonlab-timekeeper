@@ -187,6 +187,7 @@ const DB = (() => {
     shop: item => rpc('tk_shop', { p_token: token, p_item: item }),
     prestige: go => rpc('tk_prestige', { p_token: token, p_do: go }),
     heart: action => rpc('tk_heart', { p_token: token, p_action: action }),
+    story: data => rpc('tk_story', { p_token: token, p_data: data }),
     daily: action => rpc('tk_daily', { p_token: token, p_action: action })
   };
 })();
@@ -486,10 +487,18 @@ const Story = (() => {
       { key: 'son', opts: [['Saati ben tutacağım', ['mira', 'Heykeldeki yazı... Demek böyle başlıyor. Seni bir kez daha büyütemeyeceğim.', 'in']],
         ['Saati birlikte tutacağız', ['voran', 'Üç bekçi: sen, ben, MIRA. Hiçbirimiz tek başına bırakmak zorunda kalmaz. Denemeye değer.', 'pan']],
         ['Başka bir yol bulacağım', ['aras', 'Ben bunu söylemeye hiç cesaret edemedim. Bul öyleyse.', 'lights']]] }] },
+    final: { name: 'Son Zaman', task: 'Kronos Meydanı’nı kurup yarını serbest bırak', when: s => (s.map.era || 0) >= 4, title: 'Son: Zaman yeniden akıyor', lines: c => [
+      ['', 'Meydandaki büyük saat tamamlandı. On yedi yıldır ilk kez akrep ilerlemeye hazır.', 'lights'],
+      ['mira', 'Yarını serbest bırakıyorum. Takvim onarılırken saati birinin tutması gerekecek.', 'in'],
+      c.son === 0 ? ['', 'Saati sen tuttun. Kapı kapanırken MIRA adını on sekizinci kez kaydetti; bu kez silinmeyecek şekilde.', 'dark']
+        : c.son === 1 ? ['', 'Üç el aynı akrebi tuttu. Nöbet bölündü ve kimse kapının arkasında yalnız kalmadı.', 'pan']
+        : ['nabiz', 'Başka yol benim. Unutulmuş on altı hayat saati tutar. Sen on yedinciyi yaşa.', 'glitch'],
+      ['voran', 'Hatıralarım dönüyor. Seni beklediğim günleri hatırlıyorum.', 'pan'],
+      ['aras', 'Kayıt yok bu kez. Sadece bak, {ad}. Güneş doğuyor.', 'out']] },
     'tut-map': { name: 'Keşif rehberi', when: () => false, lines: () => [['mira', 'Burası keşif haritası. Enerji harcayıp ekip gönderirsin. Süre dolunca görevi tamamla.', 'pan']] },
     'tut-rank': { name: 'Sıralama rehberi', when: () => false, lines: () => [['mira', 'Diğer istasyonlar da uyanıyor. Sıralama, ürettiğin toplam enerjiyi gösterir.', 'pan']] }
   };
-  const PARTS = [['prolog', 'guc', 'nabiz', 'kayit'], ['kapi', 'col', 'muhur'], ['roma', 'defter', 'arsiv'], ['yanki', 'heykel', 'pazar'], ['nobet', 'sifir'], ['anahtar', 'onyedi']];
+  const PARTS = [['prolog', 'guc', 'nabiz', 'kayit'], ['kapi', 'col', 'muhur'], ['roma', 'defter', 'arsiv'], ['yanki', 'heykel', 'pazar'], ['nobet', 'sifir'], ['anahtar', 'onyedi'], ['final']];
   const MAIN = PARTS.flat();
   // [ad, koşul, metin]
   const RECORDS = [
@@ -509,7 +518,7 @@ const Story = (() => {
 
   let key, name = '', data = { seen: [], choices: {}, records: [] }, busy = false;
   const queue = [];
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {} };
+  const keep = () => { DB.story(data).catch(() => {}); };
   const seen = id => data.seen.includes(id);
   const make = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
   const portrait = k => {
@@ -566,7 +575,8 @@ const Story = (() => {
     if (busy || !queue.length) return;
     busy = true;
     const id = queue.shift();
-    play(id, () => { if (!seen(id)) data.seen.push(id); keep(); busy = false; run(); });
+    if (!seen(id)) { data.seen.push(id); keep(); }   // yarıda kapatılsa da tekrar başlamaz
+    play(id, () => { busy = false; run(); });
   }
   const push = id => { if (!queue.includes(id)) queue.push(id); run(); };
   function check(s) {
@@ -580,9 +590,27 @@ const Story = (() => {
     const next = MAIN.find(id => !seen(id));   // sahneler sırayla, birer kez
     if (next && SCENES[next].when(s)) push(next);
   }
-  function begin(user, s) {
-    name = user; key = 'tk-story2-' + user;
-    try { data = { ...data, ...JSON.parse(localStorage.getItem(key)) }; } catch (e) {}
+  async function begin(user, s) {
+    name = user;
+    let saved;
+    try { saved = await DB.story(null); } catch (e) {
+      const t = document.getElementById('toast');
+      t.textContent = 'Hikâye kaydı için timekeeper_update_v11.sql dosyasını çalıştır.'; t.hidden = false;
+      return;
+    }
+    if (saved) data = { ...data, ...saved };
+    else {
+      // Hesapta kayıt yok: oyunda ilerlemiş oyuncuya eski sahneler yeniden oynatılmaz
+      const all = { ...s, total: s.total + (s.past || 0) };
+      if (all.total >= 100 || s.gen > 0 || s.stars > 0) {
+        const old = MAIN.filter(id => id !== 'final');
+        const last = old.reduce((n, id, i) => SCENES[id].when(all) ? i : n, 0);
+        data.seen = [...old.slice(0, last + 1), 'tut-map', 'tut-rank'];
+        data.records = RECORDS.filter(r => r[1](all)).map(r => r[0]);
+      }
+      keep();
+    }
+    key = user;
     check(s);
   }
   function journal() {
@@ -607,7 +635,7 @@ const Story = (() => {
     head('Karakterler');
     Object.values(WHO).forEach(c => info(`${c[0]}, ${c[2]}`, c[3]));
   }
-  const explain = id => { if (!seen(id)) push(id); };
+  const explain = id => { if (key && !seen(id)) push(id); };   // kayıt yüklenmeden yazma
   return { begin, check, journal, explain, seen };
 })();
 </script>
