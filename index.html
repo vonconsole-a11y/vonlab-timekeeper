@@ -6,10 +6,11 @@
 <title>TIMEKEEPER</title>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:TKI;src:url(data:font/ttf;base64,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X2lpX0swETcOKD9QWFhQPygODig/UFhYUD8ozhAWGxsWEAUFEBYbGxYQBWFd/vz/AH6CWduCACQAdgBiA3ICUAADABMAIwAnADcARwBLAFsAawBvAH8AjwCTAKMAswC3AMcA1wDbAOsA+wD/AQ8BHwEjATMBQwFHAVcBZwFrAXsBiwGPAZ8BrwAANzcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DBzcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DJTcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DBzcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DJTcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DBzcXBzUfAg8DLwM/BB8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DirQYtAsHAgIHCwwMCwcCAgcLDMALBwICBwsMDAsHAgIHCwwMqhiqGAsHAgIHCwwMCwcCAgcLDLYLBwICBwsMDAsHAgIHCwwMqhiqCwcCAgcLDAwLBwICBwsMtgsHAgIHCwwMCwcCAgcLDAy0GLQYCwcCAgcLDAwLBwICBwsMwAsHAgIHCwwMCwcCAgcLDP04tBi0CwcCAgcLDAwLBwICBwsMwAsHAgIHCwwMCwcCAgcLDAyqGKoYCwcCAgcLDAwLBwICBwsMtgsHAgIHCwwMCwcCAgcLDAyqGKoLBwICBwsMDAsHAgIHCwy2CwcCAgcLDAwLBwICBwsMDLQYtBgLBwICBwsMDAsHAgIHCwzACwcCAgcLDAwLBwICBwsM/Ti0GLQLBwICBwsMDAsHAgIHCwzACwcCAgcLDAwLBwICBwsMDKoYqhgLBwICBwsMDAsHAgIHCwy2CwcCAgcLDAwLBwICBwsMDKoYqgsHAgIHCwwMCwcCAgcLDLYLBwICBwsMDAsHAgIHCwwMtBi0GAsHAgIHCwwMCwcCAgcLDMALBwICBwsMDAsHAgIHCwygRjxGPAcLDAwLBwICBwsMDAsHAkQHCwwMCwcCAgcLDAwLBwICRjxGPAcLDAwLBwICBwsMDAsHAkgHCwwMCwcCAgcLDAwLBwICRjxGPAcLDAwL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AwMIDQ4B/v78glECRCr9vDgIDQ4ODQgDAwgNDg4NCAMCQQgNDg4NCAMDCA0ODg0IAxH9vCoCRDgIDQ4ODQgDAwgNDg4NCAP9uQgNDg4NCAMDCA0ODg0IA0xMAwgNDg4NCAMDCA0ODg0IAwMIDQ4ODQgDAwgNDg4NCAMmASwAACcAvgCCAuQCgAADABMAIwAnADcARwBLAFsAawBvAH8AjwCTAKMAswC3AMcA1wDbAOsA+wD/AQ8BHwEjATMBQwFHAVcBZwFrAXsBiwGPAZ8BrwGzAcMB0wAAATcXBzcfAg8DLwM/BB8CDwMvAz8DByc3FycfAg8DLwM/BB8CDwMvAz8DByc3HwQPAy8DPwMnHwIPAy8DPwMXByc3Nx8CDwMvAz8DBx8CDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DFxcHJzcfAg8DLwM/Ax8DDwMvAz8DBzcXBzUfAg8DLwM/BB8CDwMvAz8DBzcXBycfAg8DLwM/BB8CDwMvAz8DByc3FycfAg8DLwM/AycfAg8DLwM/AwcnNx8EDwMvAz8DJx8CDwMvAz8DFwcnNzcfAg8DLwM/AwcfAg8DLwM/AxcHJzc3HwIPAy8DPwMHHwIPAy8DPwMXFwcnNx8CDwMvAz8DHwMPAy8DPwMB7VAOUAQKBwICBwoLCwoHAgIHCgtbCgcCAgcKCwsKBwICBwoLHgo8ChMKBwICBwoLCwoHAgIHCgsBCgcCAgcKCwsKBwICBwoLBW4KbgYKBwICBwoLCwoHAgIHCgtjCgcCAgcKCwsKBwICBwoLFVAqUCAKBwICBwoLCwoHAgIHCgtFCgcCAgcKCwsKBwICBwoLHhQ8FCkKBwICBwoLCwoHAgIHCgsfCgcCAgcKCwsKBwICBwoLDXgaeBgKBwICBwoLCwoHAgIHCguDCgcCAgcKCwsKBwICBwoLC5YWlgoHAgIHCgsLCgcCAgcKC6EKBwICBwoLCwoHAgIHCgsdKDooEgoHAgIHCgsLCgcCAgcKCzMKBwICBwoLCwoHAgIHCgsaWjRaDwoHAgIHCgsLCgcCAgcKC08KBwICBwoLCwoHAgIHCgsHtA60BAoHAgIHCgsLCgcCAgcKC6kKBwICBwoLCwoHAgIHCgsOqhyqGQoHAgIHCgsLCgcCAgcKC58KBwICBwoLCwoHAgIHCgsdMjoyKAoHAgIHCgsLCgcCAgcKCycKBwICBwoLCwoHAgIHCgsbUDZQJgoHAgIHCgsLCgcCAgcKC1sKBwICBwoLCwoHAgIHCgsBexQ6FDkHCgsLCgcCAgcKCwsKBwISBwoLCwoHAgIHCgsLCgcCIlAIUBgHCgsLCgcCAgcKCwsKBwJOBwoLCwoHAgIHCgsLCgcCPBQ8FAIHCgsLCgcCAgcKCwsKBwISBwoLCwoHAgIHCgsLCgcCM1AqUAcHCgsLCgcCAgcKCwsKBwJSBwoLCwoHAgIHCgsLCgcCGYIKgiEHCgsLCgcCAgcKCwsKBwKEBwoLCwoHAgIHCgsLCgcCAzw2PDcHCgsLCgcCAgcKCwsKBwI+BwoLCwoHAgIHCgsLCgcCAjw4PDgHCgsLCgcCAgcKCwsKBwI6BwoLCwoHAgIHCgsLCgcCF6AOoCMHCgsLCgcCAgcKCwsKBwKeBwoLCwoHAgIHCgsLCgcCLZYelg0HCgsLCgcCAgcKCwsKBwKUBwoLCwoHAgIHCgsLCgcCOyg6KAEHCgsLCgcCAgcKCwsKBwImBwoLCwoHAgIHCgsLCgcCOVo2WgEHCgsLCgcCAgcKCwsKBwJcBwoLCwoHAgIHCgsLCgcCJrQQtBQHCgsLCgcCAgcKCwsKBwK2BwoLCwoHAgIHCgsLCgcCErQYtCgHCgsLCgcCAgcKCwsKBwK2BwoLCwoHAgIHCgsLCgcCAAAABAA2AAEAAAAAAAEAAwAAAAEAAAAAAAIABwADAAMAAQQJAAEABgAKAAMAAQQJAAIADgAQVEtJUmVndWxhcgBUAEsASQBSAGUAZwB1AGwAYQByAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgAAAQIBAwEEAQUBBgEHAQgBCQEKAQsBDAENAQ4BDwEQAREBEgETARQBFQEWARcBGAEZARoBGwEcAR0BHgEfASABIQEiASMBJAElASYGdTFGNTEyBnUxRjUwQQZ1MUY1MDcGdTFGNEQ2BXUyNjk5BXUyNjk3BXUyMzJDBXUyMzAyBXUyNUNFBXUyNUM5BXUyNzI2BXUyNzI3BXUyNjVCBXUyNzEzBXUyNkExBnUxRjNEQgZ1MUYzRjAGdTFGNkY4BXUyNkEwBXUyNjA1BnUxRjVGQQZ1MUYzQzYGdTFGNDhFBXUyNjAwBXUyNzNBBXUyNzM5BXUyNjIyBXUyMjRCBXUyNUM4BXUyNUM2BXUyM0VEBnUxRjUyQwZ1MUY1MjcGdTFGOUVEBnUxRjNGQQV1MjZGQQZ1MUYzMDAA)}
 :root{--bg:#050914;--card:#0d1730;--blue:#39c6ff;--gold:#e7b85a;--text:#e8f1ff;--dim:#8fa3c8;color-scheme:dark}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{background:radial-gradient(circle at 50% 25%,#122752,var(--bg) 65%) fixed var(--bg);color:var(--text);font:500 15px 'Chakra Petch',system-ui,sans-serif;min-height:100dvh}
+body{background:radial-gradient(circle at 50% 25%,#122752,var(--bg) 65%) fixed var(--bg);color:var(--text);font:500 15px TKI,'Chakra Petch',system-ui,sans-serif;min-height:100dvh}
 #auth,#game{max-width:430px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
 #auth{text-align:center;padding-top:18vh}
 h1{color:var(--gold);letter-spacing:4px;font-size:32px}
@@ -32,14 +33,14 @@ header button{padding:6px 12px}
 @keyframes spin{to{transform:rotate(360deg)}}
 #tap{position:absolute;inset:66px;border-radius:50%;background:radial-gradient(#bdefff,#1689d8 45%,#082452 75%);box-shadow:0 0 45px #39c6ff99;color:#fff;text-shadow:0 1px 6px #000}
 #tap span,#tap b{display:block;font-size:20px}
-.node{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid #27406e;display:grid;place-items:center;font:22px system-ui;color:#3b4d72}
+.node{position:absolute;width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid #27406e;display:grid;place-items:center;font:22px TKI,system-ui;color:#3b4d72}
 .node.on{color:var(--gold);border-color:var(--gold);box-shadow:0 0 14px #e7b85a88}
 #n-gen{left:0;top:30px}#n-lab{right:0;top:30px}#n-hub{left:112px;bottom:-4px}
 .float{position:absolute;left:50%;top:70px;color:var(--gold);font-size:22px;pointer-events:none;animation:up .7s forwards}
 @keyframes up{to{transform:translateY(-60px);opacity:0}}
 h2{font-size:18px;margin:22px 0 10px}
 article{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid #1f335c;border-radius:16px;padding:12px;margin-bottom:10px}
-article i{font:26px system-ui;color:var(--blue);width:32px;text-align:center}
+article i{font:26px TKI,system-ui;color:var(--blue);width:32px;text-align:center}
 article div{flex:1}article h3{font-size:15px}article p{font-size:13px}article small{color:var(--gold)}
 article button{min-width:88px;padding:11px 8px}
 #status{text-align:center;font-size:12px}
@@ -149,46 +150,102 @@ const DB = (() => {
   const KEY = 'sb_publishable_zhVxuNMRjqjaDCF7aMYlSA_uKFY43tJ';
   let token = null, taps = 0;
   const queue = [];
+  // Giden kutusu: her ekonomik işlemin kimliği vardır; sunucu yanıtlayana kadar cihazda saklanır
+  let user = '', failed = [], foundCount = 0, ops = [], chain = Promise.resolve();
+  const keep = () => { try { localStorage.setItem('tk-out-' + user, JSON.stringify({ taps, failed, ops: ops.map(({ id, fn, args, at }) => ({ id, fn, args, at })) })); } catch (e) {} };
+  function restore(name) {
+    user = name; ops = []; failed = []; taps = 0; chain = Promise.resolve();
+    try { const d = JSON.parse(localStorage.getItem('tk-out-' + name)); ops = d.ops; failed = d.failed || []; taps = d.taps || 0; } catch (e) {}
+  }
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  function add(fn, args) { const o = { id: uuid(), fn, args, at: Date.now() }; ops.push(o); keep(); return o; }
+  function run(target) {
+    const owner = user, job = chain.then(async () => {
+      while (!('res' in target) && !target.err) {
+        if (user !== owner) throw new Error('Hesap değişti.');
+        const o = ops[0];
+        try {
+          // sunucu işlem kimliklerini 7 gün tutar: daha eskisini göndermek çift işleyebilir
+          if (Date.now() - o.at > 6 * 864e5) throw Object.assign(new Error('6 günden eski işlem güvenlik için gönderilmedi.'), { permanent: true });
+          o.res = await rpc('tk_op', { p_token: token, p_op: o.id, p_fn: o.fn, p_args: o.args });
+        } catch (e) {
+          if (!e.permanent) throw e;
+          if (user !== owner) throw e;
+          o.err = e; failed.push({ id: o.id, fn: o.fn, args: o.args, at: o.at, error: e.message });
+          document.dispatchEvent(new CustomEvent('tk-fail', { detail: e.message }));
+        }
+        if (user !== owner) throw new Error('Hesap değişti.');
+        ops.shift(); keep();
+      }
+      if (target.err) throw target.err;
+      return target.res;
+    });
+    chain = job.catch(() => {});
+    return job;
+  }
+  function eco(fn, { p_token, ...args }) {
+    const read = args.p_action === 'status' || args.p_do === false || args.p_item === '' || args.p_room === '' || (fn === 'tk_heart' && args.p_action !== 'up' && args.p_action !== 'boost') || (fn === 'tk_daily' && args.p_action !== 'login' && args.p_action !== 'find');
+    return read ? rpc(fn, { p_token: token, ...args }) : run(add(fn, args));
+  }
+  async function safe(call) {   // tekrar güvenli çağrılar: geçici hatada 1 sn ve 3 sn sonra yeniden dener
+    const owner = user;
+    for (let n = 0; ; n++) {
+      try { return await call(); }
+      catch (e) { if (e.permanent || n >= 2) throw e; await new Promise(r => setTimeout(r, 1000 * 3 ** n)); if (user !== owner) throw e; }
+    }
+  }
+  document.addEventListener('tk-fail', e => { const t = document.getElementById('toast'); t.textContent = 'İşlem uygulanamadı (kaydı saklandı): ' + e.detail; t.hidden = false; setTimeout(() => t.hidden = true, 6000); });
   async function send() {
-    const [action, arg, n] = queue.shift() || ['sync', '', taps];
-    if (action === 'sync') taps = 0;
     let d;
-    try { d = await rpc('tk_action', { p_token: token, p_action: action, p_arg: arg, p_taps: n }); }
-    catch (e) { taps += n; throw e; }
+    do {
+      let o = ops.filter(x => x.fn === 'tk_action').pop();
+      if (!o) { o = add('tk_action', { p_action: 'sync', p_arg: '', p_taps: taps }); taps = 0; keep(); }
+      d = await run(o);
+    } while (d.replayed);
+    foundCount = d.map.found.length;   // eski yanıt: güncel durumu yeniden iste
     if (d.map.trip) d.map.trip.end += Date.now() - d.now;   // sunucu saatinden cihaz saatine
     return d;
   }
+  window.addEventListener('online', () => document.dispatchEvent(new Event('visibilitychange')));
   async function rpc(fn, body) {
     let r;
     try {
       r = await fetch(URL_ + fn, { method: 'POST',
         headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    } catch (e) { throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
+    } catch (e) { if (navigator.onLine === false) throw new Error('İnternet bağlantısı yok. İşlemlerin bu cihazda bekliyor.'); throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
     const d = await r.json().catch(() => null);
     if (!r.ok) {
-      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: timekeeper_update_v7.sql dosyasını Supabase’de çalıştır.');
-      throw new Error((d?.message || 'Sunucu hatası') + ' (' + r.status + ')');
+      if (d?.code === 'PGRST202') throw new Error('Veritabanı kurulmamış: son SQL güncellemelerini (v12 dahil) Supabase’de çalıştır.');
+      throw Object.assign(new Error((d?.message || 'Sunucu hatası') + ' (' + r.status + ')'), { permanent: /^(22|23|P0)/.test(d?.code || '') && !/Oturum/.test(d.message) });
     }
     return d;
   }
   async function auth(fn, { username, password }) {
     const d = await rpc(fn, { p_user: username, p_pass: password });
     if (d.error) throw new Error(d.error);
-    token = d.token;
+    token = d.token; restore(username);
   }
   return {
     signIn: c => auth('tk_login', c),
     signUp: c => auth('tk_register', c),
-    tap: () => taps++,
-    queue: (action, arg) => { queue.push([action, arg, taps]); taps = 0; },
-    pending: () => queue.length,
+    tap: () => { taps++; keep(); },
+    queue: (action, arg) => { add('tk_action', { p_action: action, p_arg: String(arg), p_taps: taps }); taps = 0; keep(); },
+    pending: () => ops.some(o => o.fn === 'tk_action'),
     send,
     board: () => rpc('tk_board', { p_token: token }),
-    shop: item => rpc('tk_shop', { p_token: token, p_item: item }),
-    prestige: go => rpc('tk_prestige', { p_token: token, p_do: go }),
-    heart: action => rpc('tk_heart', { p_token: token, p_action: action }),
-    story: data => rpc('tk_story', { p_token: token, p_data: data }),
-    daily: action => rpc('tk_daily', { p_token: token, p_action: action })
+    shop: item => eco('tk_shop', { p_token: token, p_item: item }),
+    prestige: go => eco('tk_prestige', { p_token: token, p_do: go }),
+    heart: action => eco('tk_heart', { p_token: token, p_action: action }),
+    story: data => safe(() => rpc('tk_story', { p_token: token, p_data: data })),
+    daily: action => eco('tk_daily', { p_token: token, p_action: action }),
+    crew: (action, arg) => eco('tk_crew', { p_token: token, p_action: action, p_arg: arg || '' }),
+    anomaly: (action, arg) => eco('tk_anomaly', { p_token: token, p_action: action, p_arg: arg || '' }),
+    build: room => eco('tk_build', { p_token: token, p_room: room }),
+    quake: (action, arg) => safe(() => rpc('tk_quake', { p_token: token, p_action: action, p_arg: arg })),
+    dig: (map, cell) => safe(() => rpc('tk_dig', { p_token: token, p_map: map, p_cell: cell })),
+    found: () => foundCount,
+    achieve: () => safe(() => rpc('tk_achieve', { p_token: token })),
+    ship: (action, arg) => eco('tk_ship', { p_token: token, p_action: action, p_arg: arg || '' })
   };
 })();
 </script>
@@ -218,7 +275,7 @@ const Game = (() => {
     if ((s.map.era || 0) !== i || s.map.found.length < e.need || s.energy < e.price) return false;
     s.energy -= e.price; s.map.era = i + 1; return true;
   }
-  const bonus = s => (1 + eras.slice(0, s.map?.era || 0).reduce((n, e) => n + e.gain, 0)) * (1 + s.lab * 0.1) * (1 + (s.r_flow || 0) * 0.15) * (1 + (s.stars || 0) * 0.25) * (1 + (s.heart >= 4 ? 0.5 : s.heart >= 2 ? 0.25 : 0)) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
+  const bonus = s => (s.rooms ? (1 + s.rooms.energy * 0.04 + s.rooms.lab * 0.03) * (1 + s.rooms.museum * 0.005 * (s.map.found.length + (s.map.era || 0))) : 1) * (1 + (s.anomaly?.tech || 0)) * (s.crew?.lead === 'sci' ? 1 + 0.02 * s.crew.sci : 1) * (s.ship ? (1 + s.ship.power * 0.05) * (s.map.era === 4 && ['desert', 'harbor', 'forest', 'zero'].every(z => s.map.found.includes(z)) ? 1.1 : 1) : 1) * (1 + eras.slice(0, s.map?.era || 0).reduce((n, e) => n + e.gain, 0)) * (1 + s.lab * 0.1) * (1 + (s.r_flow || 0) * 0.15) * (1 + (s.stars || 0) * 0.25) * (1 + (s.heart >= 4 ? 0.5 : s.heart >= 2 ? 0.25 : 0)) * zones.reduce((m, z) => m + (s.map?.found.includes(z.id) ? z.gain : 0), 1);
   // Keşif başlat veya biten keşfi tamamla
   function explore(s, z) {
     const { found, trip } = s.map;
@@ -318,9 +375,8 @@ const Sound = (() => {
       echo = ctx.createDelay(); echo.delayTime.value = BEAT * 0.75;
       const back = ctx.createGain(); back.gain.value = 0.35;
       echo.connect(back); back.connect(echo); echo.connect(music);
-      setInterval(schedule, 200);
-    }
-    ctx.resume();
+          }
+    run();
   }
   const duck = low => ctx && music.gain.setTargetAtTime(low ? 0.3 : 1, ctx.currentTime, 0.3);
 
@@ -354,12 +410,16 @@ const Sound = (() => {
     try { localStorage.setItem('tk-sound', on ? 'on' : 'off'); } catch (e) {}
     if (on) unlock(); else hush();
     if (ctx) master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.05);
-    paint();
+    run(); paint();
   }
   document.addEventListener('click', e => { if (e.target.closest('[data-sound]')) toggle(); });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hush(); ctx?.suspend(); } else ctx?.resume();
-  });
+  let loop = 0;
+  function run() {   // zamanlayıcı yalnızca ses açık ve oyun öndeyken çalışır
+    clearInterval(loop); loop = 0;
+    if (!ctx) return;
+    if (on && !document.hidden) { ctx.resume(); loop = setInterval(schedule, 200); } else { hush(); ctx.suspend(); }
+  }
+  document.addEventListener('visibilitychange', run);
   addEventListener('pagehide', hush);
 
   return { unlock, say, hush, paint, mood: m => mood = m };
@@ -518,7 +578,9 @@ const Story = (() => {
 
   let key, name = '', data = { seen: [], choices: {}, records: [] }, busy = false;
   const queue = [];
-  const keep = () => { DB.story(data).catch(() => {}); };
+  let playing = null;
+const keep = () => { data.at = Date.now(); try { localStorage.setItem('tk-story-' + name, JSON.stringify(data)); } catch (e) {} DB.story(data).catch(() => {}); };
+window.addEventListener('online', () => key && keep());
   const seen = id => data.seen.includes(id);
   const make = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
   const portrait = k => {
@@ -535,7 +597,9 @@ const Story = (() => {
     const box = make('cine', '<div class="bg"><i></i><i></i><i></i></div><button class="skip">Sahneyi atla</button><div class="holo"></div><div class="dlg2"><b></b><p></p><div class="opts"></div></div>');
     const bg = box.querySelector('.bg'), holo = box.querySelector('.holo'), who = box.querySelector('b'),
       text = box.querySelector('p'), opts = box.querySelector('.opts');
-    let i = 0, timer, full = '', waiting = false;
+    const at = data.progress?.id === id && !seen(id) ? data.progress : null;
+    if (at) for (let n = 0; n <= at.i; n++) { const l = lines[n]; if (l && !Array.isArray(l)) lines[n] = l.opts[data.choices[l.key]]?.[1] || l; }
+    let i = at ? at.i : 0, timer, full = '', waiting = false;
     const end = () => {
       clearInterval(timer); Sound.hush();
       const close = () => { box.remove(); done(); };
@@ -547,6 +611,7 @@ const Story = (() => {
       clearInterval(timer); opts.innerHTML = '';
       const line = lines[i];
       if (!line) return end();
+      if (!seen(id)) { data.progress = { id, i }; keep(); }
       waiting = !Array.isArray(line);
       if (waiting) {
         who.textContent = 'Kararın'; text.textContent = '';
@@ -575,10 +640,10 @@ const Story = (() => {
     if (busy || !queue.length) return;
     busy = true;
     const id = queue.shift();
-    if (!seen(id)) { data.seen.push(id); keep(); }   // yarıda kapatılsa da tekrar başlamaz
-    play(id, () => { busy = false; run(); });
+    playing = id;
+    play(id, () => { if (!seen(id)) data.seen.push(id); data.progress = null; keep(); playing = null; busy = false; run(); });
   }
-  const push = id => { if (!queue.includes(id)) queue.push(id); run(); };
+  const push = id => { if (id !== playing && !queue.includes(id)) queue.push(id); run(); };
   function check(s) {
     if (!key || busy) return;
     RECORDS.forEach(([title, when], n) => {
@@ -598,6 +663,8 @@ const Story = (() => {
       t.textContent = 'Hikâye kaydı için timekeeper_update_v11.sql dosyasını çalıştır.'; t.hidden = false;
       return;
     }
+    let local; try { local = JSON.parse(localStorage.getItem('tk-story-' + user)); } catch (e) {}
+    if (local && local.at > (saved?.at || 0)) { saved = local; DB.story(local).catch(() => {}); }
     if (saved) data = { ...data, ...saved };
     else {
       // Hesapta kayıt yok: oyunda ilerlemiş oyuncuya eski sahneler yeniden oynatılmaz
@@ -611,6 +678,7 @@ const Story = (() => {
       keep();
     }
     key = user;
+    if (SCENES[data.progress?.id] && !seen(data.progress.id)) push(data.progress.id);
     check(s);
   }
   function journal() {
@@ -762,7 +830,7 @@ const Story = (() => {
       `<article id="q-${q.id}"><div><h3>${q.name}</h3><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
     Game.quests.forEach(q => $('q-' + q.id).querySelector('button').onclick = () => {
       tick();
-      if (!dead && Game.claim(S, q)) { DB.queue('quest', q.id); render(); save(); toast(`Ödül alındı: +${fmt(q.reward)} enerji`); }
+      if (!dead && Game.claim(S, q)) { DB.queue('quest', q.id); render(); save(); toast('Ödül sunucuya gönderiliyor…'); }
     });
     $('zones').innerHTML = Game.zones.map(z =>
       `<article id="z-${z.id}"><div><h3>${z.name}</h3><p>Tüm üretime +%${Math.round(z.gain * 100)}</p><span class="bar"><span></span></span><small></small></div><button></button></article>`).join('');
@@ -809,7 +877,7 @@ const Story = (() => {
     $('story').onclick = Story.journal;
     Sound.paint();
     render(); save();
-    setInterval(() => { tick(); render(); }, 250);
+    setInterval(() => { if (!document.hidden) { tick(); render(); } }, 250);
     setInterval(save, 10000);
     document.addEventListener('visibilitychange', save);
   }
@@ -966,55 +1034,46 @@ const Story = (() => {
 </script>
 <style>#quake{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:20px;background:#14040cee;text-align:center;overflow:auto}#quake>div{width:100%;max-width:360px}#quake section{display:grid;gap:10px;margin:18px 0}#quake p{min-height:1.4em;margin:6px 0}#quake h2{color:var(--gold)}</style>
 <script>
-// Aşama 2: Zaman Felaketleri
+// Aşama 2: Zaman Felaketleri (bulmaca, sayaç ve sayım sunucuda)
 (() => {
-  const EPOCHS = ['Antik Mısır', 'Roma', 'Orta Çağ', 'Bugün', 'Gelecek Şehri'];   // eskiden yeniye
-  const KINDS = [
-    ['Zaman kırığı', 'Çağlar birbirine karıştı. En eskiden en yeniye doğru dokun.', 1],
-    ['Ters akış', 'Zaman geriye sarıyor. En yeniden en eskiye doğru dokun.', -1]
-  ];
-  const $ = id => document.getElementById(id);
-  let next = Date.now() + 45000, fixed = 0;
-  const wait = () => 180000 + Math.random() * 120000;   // 3-5 dakika
-  function strike() {
-    const [title, text, dir] = KINDS[Math.random() * KINDS.length | 0];
-    const size = fixed < 2 ? 3 : fixed < 5 ? 4 : 5;
-    const pick = [...EPOCHS.keys()].sort(() => Math.random() - 0.5).slice(0, size);
-    const order = [...pick].sort((a, b) => (a - b) * dir);
-    let step = 0;
-    const box = document.createElement('div');
-    box.id = 'quake';
-    box.setAttribute('role', 'dialog');
-    box.innerHTML = `<div><h2>⚠ ${title}</h2><p>${text}</p><section></section><p role="status"></p><button class="ghost">Şimdilik ertele</button></div>`;
-    const list = box.querySelector('section'), status = box.querySelector('[role=status]');
-    const close = () => { box.remove(); next = Date.now() + wait(); };
-    pick.forEach(n => {
-      const b = document.createElement('button');
-      b.textContent = EPOCHS[n];
-      b.onclick = () => {
-        if (n !== order[step]) {
-          step = 0; list.querySelectorAll('button').forEach(x => x.disabled = false);
-          status.textContent = 'Akış yine bozuldu. Baştan sırala.';
-          return;
-        }
-        b.disabled = true; step++; status.textContent = `${step} / ${size}`;
-        if (step === size) {
-          fixed++;
-          status.textContent = `Zaman akışı düzeldi! Onarılan felaket: ${fixed}`;
-          box.querySelector('.ghost').hidden = true;
-          setTimeout(close, 1600);
-        }
-      };
-      list.append(b);
-    });
-    box.querySelector('.ghost').onclick = close;
-    document.body.append(box);
-  }
-  setInterval(() => {
-    if (Date.now() < next || document.hidden || $('game').hidden || $('v-station').hidden) return;
-    if (+$('level').textContent < 3 || document.querySelector('#quake,#cine,#talk,#log')) return;
-    strike();
-  }, 1000);
+const EPOCHS = ['Antik Mısır', 'Roma', 'Orta Çağ', 'Bugün', 'Gelecek Şehri'];
+const $ = id => document.getElementById(id);
+let next = 0, busy = false;
+async function load(action, arg) { const d = await DB.quake(action, arg); next = Date.now() + d.wait; return d; }
+function strike({ pick, dir }) {
+  const order = [...pick].sort((a, b) => (a - b) * dir), done = [];
+  const box = document.createElement('div');
+  box.id = 'quake'; box.setAttribute('role', 'dialog');
+  box.innerHTML = `<div><h2>⚠ ${dir > 0 ? 'Zaman kırığı' : 'Ters akış'}</h2><p>${dir > 0 ? 'En eskiden en yeniye' : 'En yeniden en eskiye'} doğru dokun.</p><section></section><p role="status"></p><button class="ghost">Şimdilik ertele</button></div>`;
+  const list = box.querySelector('section'), status = box.querySelector('[role=status]'), skip = box.querySelector('.ghost');
+  const reset = text => { done.length = 0; list.querySelectorAll('button').forEach(b => b.disabled = false); status.textContent = text; };
+  pick.forEach(n => {
+    const b = document.createElement('button');
+    b.textContent = EPOCHS[n];
+    b.onclick = async () => {
+      if (n !== order[done.length]) return reset('Akış yine bozuldu. Baştan sırala.');
+      b.disabled = true; done.push(n); status.textContent = `${done.length} / ${order.length}`;
+      if (done.length < order.length) return;
+      status.textContent = 'Sunucu doğruluyor…';
+      try {
+        const r = await load('solve', done.join(','));
+        status.textContent = r.ok ? `Zaman akışı düzeldi! Onarılan felaket: ${r.fixed}` : 'Bu felaket zaten kapanmış.';
+        skip.hidden = true; setTimeout(() => box.remove(), 1600);
+      } catch (e) { reset(e.message); }
+    };
+    list.append(b);
+  });
+  skip.onclick = async () => { box.remove(); next = Date.now() + 60000; try { await load('defer', ''); } catch (e) {} };
+  document.body.append(box);
+}
+setInterval(async () => {
+  if (busy || Date.now() < next || document.hidden || $('game').hidden || $('v-station').hidden) return;
+  if (+$('level').textContent < 3 || document.querySelector('#quake,#cine,#talk,#log')) return;
+  busy = true;
+  try { const d = await load('status', ''); if (d.active) strike(d.active); }
+  catch (e) { next = Date.now() + 30000; }
+  busy = false;
+}, 1000);
 })();
 </script>
 <style>#dig section{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}#dig section button{aspect-ratio:1;padding:0}</style>
@@ -1033,6 +1092,7 @@ const Story = (() => {
   $('v-map').append(wrap);
   const list = wrap.children[1], dig = $('dig'), status = dig.firstChild, grid = dig.lastChild;
   const games = [];
+let busy = false;
   const cards = MAPS.map((m, i) => {
     const c = document.createElement('article');
     c.innerHTML = '<i>✧</i><div><h3></h3><small></small></div><button></button>';
@@ -1040,46 +1100,31 @@ const Story = (() => {
     list.append(c);
     return c;
   });
-  function create() {
-    const spots = [...Array(25).keys()].sort(() => Math.random() - 0.5).slice(0, 3);
-    return { spots, hint: window.coreLevel >= 3 ? spots[0] : -1, dug: {}, left: 12, found: 0, msg: '12 kazı hakkın var. Sayılar en yakın kalıntıya uzaklığı gösterir.' };
+  function open(i) { dig.hidden = false; act(i, null).then(() => dig.scrollIntoView({ block: 'nearest' })); }
+async function act(i, cell) {
+  if (busy) return;
+  busy = true;
+  try { const g = games[i] = await DB.dig(i, cell); draw(i, g, cell); }
+  catch (e) { status.textContent = e.message; }
+  busy = false;
+}
+function draw(i, g, last) {
+  const hit = g.dug[last];
+  const msg = g.found === 3 ? `Tüm kalıntılar bulundu: ${MAPS[i][2].join(', ')}.`
+    : !g.left ? 'Kazı hakkı bitti. “Gir”e basıp yeniden dene.'
+    : (hit === '★' ? `${MAPS[i][2][g.found - 1]} bulundu! ` : hit ? `Boş. En yakın kalıntı ${hit} adım uzakta. ` : '') + `Bulunan: ${g.found}/3 · Kalan hak: ${g.left}`;
+  status.textContent = `${MAPS[i][0]}: ${msg}`;
+  grid.innerHTML = '';
+  for (let n = 0; n < 25; n++) {
+    const b = document.createElement('button');
+    b.textContent = g.dug[n] ?? (n === g.hint ? '◎' : '');
+    b.setAttribute('aria-label', `Kare ${n + 1} ${g.dug[n] ?? ''}`);
+    b.disabled = n in g.dug || !g.left || g.found === 3;
+    b.onclick = () => act(i, n);
+    grid.append(b);
   }
-  function open(i) {
-    let g = games[i];
-    if (!g || (!g.left && g.found < 3)) g = games[i] = create();
-    dig.hidden = false;
-    draw(i);
-    dig.scrollIntoView({ block: 'nearest' });
-  }
-  function draw(i) {
-    const g = games[i];
-    status.textContent = `${MAPS[i][0]}: ${g.msg}`;
-    grid.innerHTML = '';
-    for (let n = 0; n < 25; n++) {
-      const b = document.createElement('button');
-      b.textContent = g.dug[n] ?? (n === g.hint ? '◎' : '');
-      b.setAttribute('aria-label', `Kare ${n + 1} ${g.dug[n] ?? ''}`);
-      b.disabled = n in g.dug || !g.left || g.found === 3;
-      b.onclick = () => {
-        g.left--;
-        if (g.spots.includes(n)) {
-          g.dug[n] = '★';
-          g.msg = `${MAPS[i][2][g.found++]} bulundu! ${g.found}/3`;
-        } else {
-          const rest = g.spots.filter(s => g.dug[s] !== '★');
-          const d = Math.min(...rest.map(s => Math.abs(s % 5 - n % 5) + Math.abs((s / 5 | 0) - (n / 5 | 0))));
-          g.dug[n] = d;
-          g.msg = `Boş. En yakın kalıntı ${d} adım uzakta.`;
-        }
-        if (g.found === 3) g.msg = 'Tüm kalıntılar bulundu. Bu bölgenin sırrı artık senin.';
-        else if (!g.left) g.msg = 'Kazı hakkı bitti. “Gir”e basıp yeniden dene.';
-        else g.msg += ` Kalan hak: ${g.left}.`;
-        draw(i);
-      };
-      grid.append(b);
-    }
-  }
-  function update() {
+}
+function update() {
     const lv = +$('level').textContent;
     cards.forEach((c, i) => {
       const open_ = lv >= MAPS[i][1], done = games[i]?.found === 3;
@@ -1090,7 +1135,7 @@ const Story = (() => {
       c.querySelector('button').disabled = !open_;
     });
   }
-  setInterval(update, 500); update();
+  setInterval(() => { if (!document.hidden) update(); }, 1500); update();
 })();
 </script>
 <script>
@@ -1100,7 +1145,7 @@ const Story = (() => {
   const num = s => +(s.match(/\d+/)?.[0] || 0);
   const lv = () => +$('level').textContent;
   const built = id => num($('b-' + id)?.querySelector('small').textContent || '');
-  const found = () => +($('hero').dataset.found || 0);
+  const found = () => DB.found();
   // [simge, ad, ölçülen değer, hedef]
   const LIST = [
     ['◉', 'Güçlü çekirdek', () => built('core'), 10],
@@ -1122,19 +1167,36 @@ const Story = (() => {
   document.querySelector('.total').prepend(title);
   const cards = wrap.querySelectorAll('article'), summary = wrap.querySelector('p');
   const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+  let got = null, busy = false, retry = 0;
+  async function claim() {
+    busy = true;
+    try {
+      const d = await DB.achieve(); got = new Set(d.got);
+      if (d.fresh.length) celebrate(d.fresh);
+    } catch (e) { retry = Date.now() + 30000; summary.textContent = e.message; }
+    busy = false;
+  }
+  function celebrate(ids) {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:28;display:grid;place-content:center;text-align:center;background:#050914e6;color:#e7b95a;padding:24px';
+    box.innerHTML = `<div style="font-size:72px">🏆</div><h2>Başarım kazanıldı</h2><p>${ids.map(n => LIST[n][1]).join(', ')}</p><p>+${ids.length * 2} 💎</p>`;
+    box.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
+    box.onclick = () => box.remove(); setTimeout(() => box.remove(), 3500);
+    document.body.append(box);
+  }
   setInterval(() => {
-    if ($('game').hidden) return;
-    let done = 0;
+    if ($('game').hidden || document.hidden) return;
     LIST.forEach(([, , value, goal], i) => {
-      const v = Math.min(value(), goal);
-      if (v >= goal) done++;
+      const earned = got?.has(i), v = earned ? goal : Math.min(value(), goal);
       cards[i].querySelector('.bar span').style.width = v / goal * 100 + '%';
-      set(cards[i].querySelector('small'), v >= goal ? 'Kazanıldı' : `${v} / ${goal}`);
+      set(cards[i].querySelector('small'), earned ? 'Kazanıldı · +2 💎' : v >= goal ? 'Sunucu doğruluyor…' : `${v} / ${goal}`);
     });
-    const name = TITLES.findLast(t => done >= t[0])[1];
+    if (!busy && Date.now() > retry && (!got || LIST.some(([, , value, goal], i) => !got.has(i) && value() >= goal))) { retry = Date.now() + 15000; claim(); }
+    if (!got) return;
+    const name = TITLES.findLast(t => got.size >= t[0])[1];
     set(title, name);
-    set(summary, `Unvanın: ${name}. ${done} / ${LIST.length} başarım.`);
-  }, 500);
+    set(summary, `Unvanın: ${name}. ${got.size} / ${LIST.length} başarım.`);
+  }, 1000);
 })();
 </script>
 <script>
@@ -1250,7 +1312,7 @@ const Story = (() => {
 #orb{position:absolute;width:22px;height:22px;border-radius:50%}
 .sun{background:#ffe08a;box-shadow:0 0 24px #ffd24a}.moon{background:#dfe8ff;box-shadow:0 0 14px #9db4ff}
 .tower{position:relative;width:44px;height:0;background:#0d1730;border:solid var(--gold);border-width:0;border-radius:6px 6px 0 0;transition:height .8s;text-align:center;color:var(--gold)}
-.tower span{position:relative;display:block;font:18px system-ui;margin-top:6px}
+.tower span{position:relative;display:block;font:18px TKI,system-ui;margin-top:6px}
 .tower em{position:absolute;inset:32px 9px 6px;background:repeating-linear-gradient(#ffd97a 0 5px,transparent 5px 13px)}
 .tower[data-tier="0"]{visibility:hidden}
 .tower[data-tier="1"]{height:42px;border-width:1px}
@@ -1645,5 +1707,282 @@ body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:fle
 #log details{background:var(--card);border:1px solid #1f335c;border-radius:12px;padding:12px;margin-top:8px}#log details p{margin-top:8px;line-height:1.5}
 @media(prefers-reduced-motion:reduce){#cine *{animation:none!important}}
 </style>
+<script>
+// Zaman Müzesi: eserler yalnızca sunucudan gelen keşif/dönem kaydından türetilir (yeni kayıt alanı yok)
+(() => {
+  const A = [ // [ad, nadirlik, koşul, ipucu, şekil, renk, hikâye]
+    ['Kum Saati Kalbi', 0, m => m.found.includes('desert'), 'Kum Saati Çölü', 'glass', 0xe7b95a, 'İçindeki kum yukarı akar. Çöl, unuttuğu günü geri istiyor.'],
+    ['Donmuş Pusula', 0, m => m.found.includes('harbor'), 'Donmuş Anlar Limanı', 'ring', 0x8fdcff, 'İbresi kuzeyi değil, limandan ayrılamayan son gemiyi gösterir.'],
+    ['Yankı Tohumu', 1, m => m.found.includes('forest'), 'Yankı Ormanı', 'seed', 0x63e08a, 'Kulağına tutunca yarın söyleyeceğin bir sözü duyarsın.'],
+    ['Sıfır Taşı', 2, m => m.found.includes('zero'), 'Sıfır Noktası', 'cube', 0xb58cff, 'Ne yaşlanır ne ısınır. İlk saniyeden kalan tek parça.'],
+    ['Kule Çarkı', 0, m => m.era >= 1, 'Saat Kulesi', 'gear', 0xc98b4a, 'Kule sustuğunda bu çark bir diş geride kalmıştı.'],
+    ['Bilgin Küresi', 1, m => m.era >= 2, 'Bilginler Arşivi', 'orb', 0x39c6ff, 'Arşivcilerin hiç yazılmamış kitapları sakladığı küre.'],
+    ['Tüccar Sikkesi', 1, m => m.era >= 3, 'Zaman Pazarı', 'coin', 0xffd24a, 'Pazarda bir dakika satın alırdı. Bir yüzü hâlâ sıcak.'],
+    ['Kronos Tacı', 2, m => m.era >= 4, 'Kronos Meydanı', 'crown', 0xff7a9c, 'Zamanın efendisinin değil, onu bekleyenin tacı.']];
+  const R = [['Sıradan', '#9fb0cc'], ['Nadir', '#39c6ff'], ['Efsanevi', '#e7b95a']];
+  const HALL = ['Tozlu Depo', 'Sergi Odası', 'Büyük Galeri', 'Ebedi Müze'];
+  const el = (tag, html, css) => { const e = document.createElement(tag); e.innerHTML = html || ''; if (css) e.style.cssText = css; return e; };
+  const box = el('div', '<h2>Zaman Müzesi</h2><p></p><div></div>', 'border-radius:16px;margin-top:16px;padding:10px;border:1px solid #27406e');
+  document.getElementById('v-map').append(box);
+  const [, info, list] = box.children;
+  const view = el('div', '<canvas width="480" height="480" style="width:min(80vw,320px)"></canvas><h3></h3><small></small><p style="max-width:320px"></p><button>Kapat</button>',
+    'position:fixed;inset:0;z-index:30;background:#050914f2;color:#eef;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px');
+  document.body.append(view);
+  const [canvas, name, rare, story, close] = view.children;
+  let gl, scene, cam, obj, frame, sig = '';
+
+  function model(shape, color) {
+    const T = THREE, g = new T.Group(), mat = new T.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.3, flatShading: true });
+    const add = (geo, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+    const around = (n, r, fn) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; fn(Math.cos(a) * r, Math.sin(a) * r, a); } };
+    if (shape === 'glass') { add(new T.ConeGeometry(0.8, 1.1, 8), 0, 0.55).rotation.x = Math.PI; add(new T.ConeGeometry(0.8, 1.1, 8), 0, -0.55);
+      [1.15, -1.15].forEach(y => add(new T.CylinderGeometry(0.95, 0.95, 0.15, 8), 0, y)); }
+    if (shape === 'ring') { add(new T.TorusGeometry(1, 0.14, 8, 32)); add(new T.ConeGeometry(0.2, 0.8, 4), 0, 0.4); add(new T.ConeGeometry(0.2, 0.8, 4), 0, -0.4).rotation.x = Math.PI; }
+    if (shape === 'seed') { add(new T.SphereGeometry(0.7, 8, 6)).scale.y = 1.4; around(3, 0.5, (x, z) => add(new T.ConeGeometry(0.2, 0.7, 4), x, 1, z)); }
+    if (shape === 'cube') { add(new T.BoxGeometry(1, 1, 1)).rotation.set(0.7, 0.7, 0); add(new T.TorusGeometry(1.3, 0.04, 6, 40)).rotation.x = 1.3; }
+    if (shape === 'gear') { add(new T.TorusGeometry(0.8, 0.25, 6, 24)); around(10, 1.12, (x, y, a) => add(new T.BoxGeometry(0.3, 0.22, 0.4), x, y).rotation.z = a); }
+    if (shape === 'orb') { add(new T.IcosahedronGeometry(0.75, 1)); [0, 1.1, 2.2].forEach(r => add(new T.TorusGeometry(1.1, 0.035, 6, 40)).rotation.set(r, r, 0)); }
+    if (shape === 'coin') { add(new T.CylinderGeometry(1, 1, 0.18, 24)).rotation.x = Math.PI / 2; add(new T.OctahedronGeometry(0.4), 0, 0, 0.15); add(new T.TorusGeometry(0.8, 0.06, 6, 32), 0, 0, 0.11); }
+    if (shape === 'crown') { add(new T.CylinderGeometry(0.9, 0.9, 0.5, 12, 1, true), 0, -0.3).material.side = T.DoubleSide; around(6, 0.9, (x, z) => add(new T.ConeGeometry(0.2, 0.8, 4), x, 0.35, z)); }
+    return g;
+  }
+  function open(a) {
+    name.textContent = a[0]; rare.textContent = R[a[1]][0]; rare.style.color = R[a[1]][1]; story.textContent = a[6];
+    view.style.display = 'flex'; canvas.hidden = true;
+    cancelAnimationFrame(frame);
+    if (!window.THREE) return;
+    try {
+      if (!gl) { gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); scene = new THREE.Scene();
+        cam = new THREE.PerspectiveCamera(40, 1, 0.1, 20); cam.position.z = 4.6;
+        const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(2, 3, 4);
+        scene.add(sun, new THREE.AmbientLight(0x8899cc, 0.8)); }
+      drop(); obj = model(a[4], a[5]); obj.rotation.x = 0.25; scene.add(obj); canvas.hidden = false;
+      const spin = () => { obj.rotation.y += 0.015; gl.render(scene, cam); frame = requestAnimationFrame(spin); }; spin();
+    } catch (e) { canvas.hidden = true; }   // WebGL yoksa hikâye yine okunur
+  }
+  function drop() { if (!obj) return; scene.remove(obj); obj.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); obj = null; }
+  close.onclick = () => { cancelAnimationFrame(frame); drop(); view.style.display = 'none'; };
+
+  function paint(map) {
+    const m = { found: map.found || [], era: map.era || 0 }, have = A.map(a => a[2](m)), n = have.filter(Boolean).length;
+    if (sig === have.join()) return; sig = have.join();
+    const tier = n === 8 ? 3 : n >= 6 ? 2 : n >= 3 ? 1 : 0;
+    info.textContent = `${HALL[tier]} · ${n}/8 eser` + (n === 8 ? ' · 🏆 Koleksiyon tamamlandı: üretim +%10' : '');
+    box.style.background = ['#0b1122', '#101c3a', '#1b2450', 'linear-gradient(#4a3a14,#1b2450)'][tier];
+    box.style.borderColor = ['#27406e', '#39c6ff', '#b58cff', '#e7b95a'][tier];
+    list.replaceChildren(...A.map((a, i) => {
+      const c = el('article', `<i>${have[i] ? '◆' : '?'}</i><div><h3></h3><small></small></div><button></button>`);
+      c.querySelector('h3').textContent = have[i] ? a[0] : 'Bilinmeyen eser';
+      c.querySelector('small').textContent = have[i] ? R[a[1]][0] : `${a[3]}: ${i < 4 ? 'keşfet' : 'onar'}`;
+      c.querySelector('i').style.color = R[a[1]][1];
+      const b = c.querySelector('button'); b.textContent = have[i] ? 'İncele' : '🔒'; b.disabled = !have[i]; b.onclick = () => open(a);
+      return c;
+    }));
+  }
+  const send = DB.send;
+  DB.send = async () => { const d = await send(); try { if (d.map) paint(d.map); } catch (e) { console.warn(e); } return d; };
+})();
+</script>
+<script>
+// Zaman Gemisi: tüm fiyat, süre ve ödüller sunucuda (tk_ship)
+(() => {
+  const M = { engine: ['Motor', 'Keşif süresi -%8'], power: ['Enerji sistemi', 'Üretim +%5'],
+    scanner: ['Tarayıcı', 'Çevrimdışı sınır +1 saat'], probe: ['Keşif modülü', 'Gemi keşfinde +1 💎'] };
+  const Z = { moon: ['Ay Arşivi', 4], rift: ['Zaman Yarığı', 10] };
+  const box = document.createElement('div'), $ = id => document.getElementById(id);
+  box.innerHTML = '<h2>Zaman Gemisi</h2><p role="status">Yükleniyor…</p><div></div><div></div>';
+  $('v-station').append(box);
+  const [, info, art, list] = box.children;
+  let ship, busy = false, offset = 0;
+  const dots = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  const draw = s => `<svg viewBox="0 0 320 140" width="100%" aria-label="Zaman gemisi">
+    ${dots(s.engine, i => `<path d="M70 ${54 + i * 8}h-${30 + i * 4}" stroke="#ffb347" stroke-width="4"/>`)}
+    <path d="M70 45h130l70 25-70 25H70z" fill="#27406e" stroke="#39c6ff" stroke-width="2"/>
+    <circle cx="140" cy="70" r="${6 + s.power * 3}" fill="#39c6ff"/>
+    ${s.scanner ? `<path d="M175 45v-18" stroke="#e7b95a" stroke-width="3"/><circle cx="175" cy="25" r="${3 + s.scanner * 2}" fill="#e7b95a"/>` : ''}
+    ${dots(s.probe, i => `<rect x="${80 + i * 24}" y="98" width="18" height="12" rx="5" fill="#b58cff"/>`)}</svg>`;
+  const row = (title, note, label, off, act, arg) => {
+    const a = document.createElement('article');
+    a.innerHTML = `<div><h3>${title}</h3><small>${note}</small></div><button>${label}</button>`;
+    const b = a.querySelector('button'); b.disabled = off; b.onclick = () => call(act, arg); return a;
+  };
+  function paint() {
+    const level = Object.keys(M).reduce((n, k) => n + ship[k], 0), now = Date.now() + offset;
+    info.textContent = `Gemi seviyesi ${level}/20`;
+    art.innerHTML = draw(ship);
+    list.replaceChildren(
+      ...Object.entries(M).map(([k, m]) => { const max = ship[k] >= 5;
+        return row(`${m[0]} · ${ship[k]}/5`, m[1], max ? '✓' : `${(5000 * 3 ** ship[k]).toLocaleString('tr')} ⚡`, max, 'up', k); }),
+      ...Object.entries(Z).map(([id, [name, need]]) => {
+        const done = ship.found.includes(id), trip = ship.trip, mine = trip?.id === id;
+        const left = mine ? Math.max(0, Math.ceil((trip.end - now) / 60000)) : 0;
+        const label = done ? '✓' : level < need ? '🔒' : mine ? (left ? `${left} dk` : 'Topla') : 'Gönder';
+        return row(name, done ? 'Keşfedildi' : `Gemi seviyesi ${need} gerekir`, label, done || level < need || !!(trip && (!mine || left)), 'go', id);
+      }));
+  }
+  async function call(action, arg) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.ship(action, arg);
+      ship = d.ship; offset = d.now - Date.now(); paint();
+      if (action !== 'status') { if (!d.ok) info.textContent = 'Yetersiz enerji veya koşul sağlanmadı.';
+        else document.dispatchEvent(new Event('visibilitychange')); }
+    } catch (e) { info.textContent = e.message; }
+    busy = false;
+  }
+  const poll = () => { if (!$('game').hidden && !$('v-station').hidden && !document.hidden) call('status'); };
+  let was = false;
+  setInterval(() => { if (!was && !$('game').hidden) { was = true; poll(); } }, 500);
+  setInterval(poll, 30000);
+  $('nav-station').addEventListener('click', poll);
+})();
+</script>
+<script>
+// Keşif Ekibi: seçilen lider mevcut keşifleri etkiler; hesaplar sunucuda (tk_crew, tk_action)
+(() => {
+  const C = { sci: ['🔬', 'Dr. Elif · Bilim insanı', l => `Liderken üretim +%${2 * l}`],
+    eng: ['🔧', 'Baran · Mühendis', l => `Bölge bitince maliyetin %${10 * l}’i geri döner`],
+    exp: ['🧭', 'Deniz · Kâşif', l => `Keşif ve saha görevi süresi -%${5 * l}`],
+    arc: ['🏺', 'Asya · Arkeolog', l => `Bölge bitince +${l} 💎, saha görevinde +${1 + Math.floor(l / 2)} 💎`] };
+  const $ = id => document.getElementById(id), box = document.createElement('div');
+  box.innerHTML = '<h2>Keşif Ekibi</h2><p role="status">Yükleniyor…</p><div></div>';
+  $('v-map').prepend(box);
+  const [, info, list] = box.children;
+  let busy = false;
+  const btn = (text, off, fn) => { const b = document.createElement('button'); b.textContent = text; b.disabled = off; b.onclick = fn; return b; };
+  const card = (icon, title, note, ...buttons) => {
+    const a = document.createElement('article');
+    a.innerHTML = `<i>${icon}</i><div><h3>${title}</h3><small>${note}</small></div><span></span>`;
+    const col = a.querySelector('span'); col.style.cssText = 'display:grid;gap:6px'; col.append(...buttons); return a;
+  };
+  function paint(d) {
+    const c = d.crew, left = c.end ? Math.max(0, Math.ceil((c.end - d.now) / 60000)) : 0;
+    info.textContent = d.locked ? 'Ekip görevde: dönene kadar lider ve seviyeler değişmez.' : 'Keşiften önce bir lider seç.';
+    list.replaceChildren(...Object.entries(C).map(([id, [icon, name, effect]]) => {
+      const l = c[id], max = l >= 5;
+      return card(icon, `${name} · Sv ${l}`, effect(l),
+        btn(c.lead === id ? '★ Lider' : 'Seç', d.locked || c.lead === id, () => call('lead', id)),
+        btn(max ? '✓' : `${(3000 * 4 ** (l - 1)).toLocaleString('tr')} ⚡ ${l} 💎`, d.locked || max, () => call('up', id)));
+    }), card('⛺', 'Saha görevi', 'Tekrarlanabilir, 2 saat. Ödül liderin seviyesiyle artar.',
+      btn(!c.end ? 'Gönder' : left ? `${left} dk` : 'Topla', !c.lead || left > 0, () => call('field'))));
+  }
+  async function call(action, arg) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.crew(action, arg);
+      paint(d);
+      if (action !== 'status') { if (!d.ok) info.textContent = 'Yetersiz kaynak veya ekip meşgul.';
+        else document.dispatchEvent(new Event('visibilitychange')); }
+    } catch (e) { info.textContent = e.message; }
+    busy = false;
+  }
+  const poll = () => { if (!$('game').hidden && !$('v-map').hidden && !document.hidden) call('status'); };
+  setInterval(poll, 30000);
+  $('nav-map').addEventListener('click', () => setTimeout(poll, 0));
+})();
+</script>
+<script>
+// Büyük Zaman Anomalileri: maliyet, süre ve ödül sunucuda (tk_anomaly)
+(() => {
+  const A = {
+    sun: { name: 'Çift Gün Batımı', lv: 8, base: 5000, tech: 'Güneş Sabitleyici (üretim +%5)', relic: 'İkiz Güneş Merceği + 10 💎', stages: [
+      ['Şehirde iki güneş birden batıyor. Saatler hangisine uyacağını bilmiyor.', 'Kule saatini ayarla', 'Gölgeleri izle'],
+      ['İkinci güneş, henüz yaşanmamış bir akşamdan sızıyor.', 'Yarığı kapat', 'Yarıktan geç'],
+      ['Öteki akşamda biri seni bekliyor.', 'Zamanı sabitle', 'Emaneti al']] },
+    mute: { name: 'Susan Yüzyıl', lv: 20, base: 50000, tech: 'Yankı Bobini (üretim +%10)', relic: 'Sessiz Çan + 20 💎', stages: [
+      ['Koca bir yüzyıldan hiç ses gelmiyor.', 'Frekans tara', 'Arşivi araştır'],
+      ['Sessizliğin ortasında dev bir çan asılı.', 'Titreşimi taklit et', 'Çanın içine gir'],
+      ['Çan bir kez çalarsa yüzyıl uyanacak.', 'Yankıyı kaydet', 'Çanı sustur']] } };
+  const $ = id => document.getElementById(id), box = document.createElement('div');
+  box.innerHTML = '<h2>Büyük Anomaliler</h2><p role="status">Yükleniyor…</p><div></div>';
+  $('v-quests').append(box);
+  const [, info, list] = box.children;
+  let busy = false;
+  function paint(d) {
+    const s = d.state;
+    info.textContent = `Her aşamada bir yol seç. Çoğunluk "enerji" ise teknoloji, "kristal" ise eser kazanırsın. Uygun lider süreyi yarıya indirir.`;
+    list.replaceChildren(...Object.entries(A).map(([id, q]) => {
+      const a = document.createElement('article'), done = s.done[id], active = s.id === id;
+      const stage = active ? s.stage : 0, st = q.stages[stage];
+      a.innerHTML = '<div><h3></h3><p></p><small></small></div>';
+      const [h, p, note] = a.firstChild.children, body = a.firstChild;
+      const btn = (text, off, act, arg) => { const b = document.createElement('button'); b.textContent = text; b.disabled = off; b.style.margin = '6px 6px 0 0'; b.onclick = () => call(act, arg); body.append(b); };
+      h.textContent = `${done ? '✓' : '🌀'} ${q.name}`;
+      if (done) { p.textContent = `Kazanılan: ${done === 'a' ? q.tech : q.relic}`; return a; }
+      p.textContent = st[0];
+      note.textContent = `Aşama ${stage + 1}/3 · Seviye ${q.lv} gerekir`;
+      if (active && s.end) { const left = Math.max(0, Math.ceil((s.end - d.now) / 60000)); btn(left ? `${left} dk` : 'Tamamla', left > 0, 'finish'); }
+      else { const off = !!s.id && !active;
+        btn(`${st[1]} · ${(q.base * (stage + 1)).toLocaleString('tr')} ⚡ (mühendis)`, off, 'pick', `${id}:a`);
+        btn(`${st[2]} · ${stage + 2} 💎 (arkeolog)`, off, 'pick', `${id}:b`); }
+      return a;
+    }));
+  }
+  async function call(action, arg) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.anomaly(action, arg);
+      paint(d);
+      if (action !== 'status') { if (!d.ok) info.textContent = 'Yetersiz kaynak veya seviye.';
+        else document.dispatchEvent(new Event('visibilitychange')); }
+    } catch (e) { info.textContent = e.message; }
+    busy = false;
+  }
+  const poll = () => { if (!$('game').hidden && !$('v-quests').hidden && !document.hidden) call('status'); };
+  setInterval(poll, 30000);
+  $('nav-quests').addEventListener('click', () => setTimeout(poll, 0));
+})();
+</script>
+<script>
+// İstasyon İnşaat Modu: fiyat ve koşullar sunucuda (tk_build)
+(() => {
+  const R = { // [ad, kat, etki, renk]
+    energy: ['Enerji merkezi', 1, 'Üretim +%4', '#39c6ff'], control: ['Kontrol odası', 1, 'Çevrimdışı sınır +1 saat', '#63e08a'],
+    lab: ['Laboratuvar', 2, 'Üretim +%3', '#b58cff'], hangar: ['Hangar', 2, 'Keşif süresi -%3', '#ffb347'],
+    museum: ['Müze salonu', 3, 'Eser başına üretim +%0,5', '#e7b95a'] };
+  const $ = id => document.getElementById(id), box = document.createElement('div');
+  box.innerHTML = '<h2>İnşaat modu</h2><p role="status">Yükleniyor…</p><div></div><div></div>';
+  $('v-station').append(box);
+  const [, info, art, list] = box.children;
+  let busy = false;
+  function paint(r) {
+    const total = Object.keys(R).reduce((n, k) => n + r[k], 0), open = f => total >= [0, 0, 2, 5][f];
+    info.textContent = `Toplam oda seviyesi ${total}/15 · 2. kat: 2, 3. kat: 5 seviye ister`;
+    art.innerHTML = '<svg viewBox="0 0 320 172" width="100%" aria-label="İstasyon katları">' + Object.entries(R).map(([k, [name, f, , color]], i) => {
+      const x = f === 3 ? 85 : 10 + (i % 2) * 150, y = (3 - f) * 58;
+      const lights = Array.from({ length: r[k] }, (_, j) => `<rect x="${x + 30 + j * 34}" y="${y + 28}" width="22" height="18" rx="3" fill="${color}"/>`).join('');
+      return `<rect x="${x}" y="${y}" width="145" height="54" rx="8" fill="#0d1730" stroke="${r[k] ? color : '#27406e'}" ${r[k] ? '' : 'stroke-dasharray="6 4"'}/>
+        <text x="${x + 72}" y="${y + 18}" text-anchor="middle" font-size="12" fill="#cdd8f0">${open(f) ? name : '🔒'}</text>${lights}`;
+    }).join('') + '</svg>';
+    list.replaceChildren(...Object.entries(R).map(([k, [name, f, effect]]) => {
+      const a = document.createElement('article'), l = r[k], max = l >= 3;
+      a.innerHTML = `<div><h3>${name} · ${l}/3</h3><small>${f}. kat · ${effect}</small></div><button></button>`;
+      const b = a.querySelector('button');
+      b.textContent = max ? '✓' : !open(f) ? '🔒' : `${(10000 * 4 ** l).toLocaleString('tr')} ⚡`;
+      b.disabled = max || !open(f); b.onclick = () => call(k);
+      return a;
+    }));
+  }
+  async function call(room) {
+    if (busy) return;
+    busy = true;
+    try {
+      const d = await DB.build(room);
+      paint(d.rooms);
+      if (room) { if (!d.ok) info.textContent = 'Yetersiz enerji veya kat kilitli.';
+        else document.dispatchEvent(new Event('visibilitychange')); }
+    } catch (e) { info.textContent = e.message; }
+    busy = false;
+  }
+  const poll = () => { if (!$('game').hidden && !$('v-station').hidden && !document.hidden) call(''); };
+  let was = false;
+  setInterval(() => { if (!was && !$('game').hidden) { was = true; setTimeout(poll, 1500); } }, 500);
+  setInterval(poll, 30000);
+  $('nav-station').addEventListener('click', poll);
+})();
+</script>
 </body>
 </html>
