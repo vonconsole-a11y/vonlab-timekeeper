@@ -144,6 +144,13 @@ header button{padding:6px 9px}
   </nav>
 </main>
 <script>
+// Arka plandayken zamanlayıcı işleri atlanır (pil ve veri tasarrufu)
+(() => {
+  const every = window.setInterval.bind(window);
+  window.setInterval = (fn, ms, ...args) => every(() => { if (!document.hidden) fn(...args); }, ms);
+})();
+</script>
+<script>
 // Supabase RPC katmanı. Oturum anahtarı yalnızca bellekte durur.
 const DB = (() => {
   const URL_ = 'https://wdbnjmedcnlnxfgfzsxu.supabase.co/rest/v1/rpc/';
@@ -210,8 +217,9 @@ const DB = (() => {
   async function rpc(fn, body) {
     let r;
     try {
-      r = await fetch(URL_ + fn, { method: 'POST',
-        headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 15000);
+      try { r = await fetch(URL_ + fn, { method: 'POST', signal: stop.signal,
+        headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } finally { clearTimeout(timer); }
     } catch (e) { if (navigator.onLine === false) throw new Error('İnternet bağlantısı yok. İşlemlerin bu cihazda bekliyor.'); throw new Error('Sunucuya ulaşılamadı. Oyunu uygulama önizlemesinde değil, tarayıcıda aç ve interneti kontrol et.'); }
     const d = await r.json().catch(() => null);
     if (!r.ok) {
@@ -228,6 +236,12 @@ const DB = (() => {
   return {
     signIn: c => auth('tk_login', c),
     signUp: c => auth('tk_register', c),
+    accept: v => safe(() => rpc('tk_accept', { p_token: token, p_version: v })),
+    remove: async pass => {
+      const d = await rpc('tk_delete', { p_token: token, p_pass: pass });
+      if (d.error) throw new Error(d.error);
+      try { localStorage.removeItem('tk-out-' + user); } catch (e) {}
+    },
     tap: () => { taps++; keep(); },
     queue: (action, arg) => { add('tk_action', { p_action: action, p_arg: String(arg), p_taps: taps }); taps = 0; keep(); },
     pending: () => ops.some(o => o.fn === 'tk_action'),
@@ -254,21 +268,21 @@ const DB = (() => {
 const Game = (() => {
   const OFFLINE_CAP = 8 * 3600;
   const buildings = [
-    { id: 'core', icon: '◉', name: 'Enerji çekirdeği', desc: 'Her dokunuşa +1 enerji', base: 15, growth: 1.18 },
-    { id: 'gen',  icon: '⚙', name: 'Zaman jeneratörü', desc: 'Saniyede +1 enerji', base: 20, growth: 1.15 },
-    { id: 'lab',  icon: '⚗', name: 'Araştırma laboratuvarı', desc: 'Tüm üretime +%10', base: 250, growth: 1.6 },
-    { id: 'hub',  icon: '⌬', name: 'Otomasyon merkezi', desc: 'Saniyede +8 enerji', base: 1000, growth: 1.2 }
+    { id: 'core', icon: '◉', name: 'Enerji çekirdeği', desc: 'Her dokunuşa +1 enerji', base: 30, growth: 1.6 },
+    { id: 'gen',  icon: '⚙', name: 'Zaman jeneratörü', desc: 'Saniyede +1 enerji', base: 40, growth: 1.48 },
+    { id: 'lab',  icon: '⚗', name: 'Araştırma laboratuvarı', desc: 'Tüm üretime +%10', base: 3000, growth: 4 },
+    { id: 'hub',  icon: '⌬', name: 'Otomasyon merkezi', desc: 'Saniyede +8 enerji', base: 6000, growth: 1.55 }
   ];
   // [id, ad, gereken seviye, maliyet, süre (sn), kalıcı üretim bonusu]
   const zones = [
-    ['desert', 'Kum Saati Çölü', 2, 200, 60, 0.1],
-    ['harbor', 'Donmuş Anlar Limanı', 5, 2000, 300, 0.15],
-    ['forest', 'Yankı Ormanı', 12, 15000, 1800, 0.25],
-    ['zero', 'Sıfır Noktası', 30, 100000, 7200, 0.5]
+    ['desert', 'Kum Saati Çölü', 3, 800, 60, 0.1],
+    ['harbor', 'Donmuş Anlar Limanı', 30, 50000, 300, 0.15],
+    ['forest', 'Yankı Ormanı', 150, 1000000, 1800, 0.25],
+    ['zero', 'Sıfır Noktası', 600, 15000000, 7200, 0.5]
   ].map(([id, name, lv, price, secs, gain]) => ({ id, name, lv, price, secs, gain }));
   // [ad, gereken bölge sayısı, maliyet, bonus]; ilerleme map.era içinde kaydedilir
-  const eras = [['Saat Kulesi', 1, 1000, 0.2], ['Bilginler Arşivi', 2, 10000, 0.25],
-    ['Zaman Pazarı', 3, 60000, 0.35], ['Kronos Meydanı', 4, 300000, 0.5]]
+  const eras = [['Saat Kulesi', 1, 20000, 0.2], ['Bilginler Arşivi', 2, 800000, 0.25],
+    ['Zaman Pazarı', 3, 10000000, 0.35], ['Kronos Meydanı', 4, 100000000, 0.5]]
     .map(([name, need, price, gain]) => ({ name, need, price, gain }));
   function restore(s, i) {
     const e = eras[i];
@@ -299,16 +313,16 @@ const Game = (() => {
   }
   // [id, başlık, ölçülen değer, hedef, ödül]
   const quests = [
-    ['t1', '10 kez enerji topla', s => s.taps, 10, 25],
-    ['g1', 'Jeneratörü kur', s => s.gen, 1, 40],
-    ['c3', 'Çekirdeği 3. seviyeye çıkar', s => s.core, 3, 80],
-    ['g10', 'Jeneratörü 10. seviyeye çıkar', s => s.gen, 10, 250],
-    ['l1', 'Araştırma laboratuvarını kur', s => s.lab, 1, 300],
-    ['t200', '200 kez enerji topla', s => s.taps, 200, 500],
-    ['h1', 'Otomasyon merkezini kur', s => s.hub, 1, 800],
-    ['e10k', 'Toplam 10.000 enerji üret', s => s.total, 10000, 2000],
-    ['h10', 'Otomasyon merkezini 10. seviyeye çıkar', s => s.hub, 10, 5000],
-    ['e100k', 'Toplam 100.000 enerji üret', s => s.total, 100000, 15000]
+    ['t1', '10 kez enerji topla', s => s.taps, 10, 15],
+    ['g1', 'Jeneratörü kur', s => s.gen, 1, 20],
+    ['c3', 'Çekirdeği 3. seviyeye çıkar', s => s.core, 3, 30],
+    ['g10', 'Jeneratörü 10. seviyeye çıkar', s => s.gen, 10, 80],
+    ['l1', 'Araştırma laboratuvarını kur', s => s.lab, 1, 200],
+    ['t200', '200 kez enerji topla', s => s.taps, 200, 150],
+    ['h1', 'Otomasyon merkezini kur', s => s.hub, 1, 500],
+    ['e10k', 'Toplam 10.000 enerji üret', s => s.total, 10000, 800],
+    ['h10', 'Otomasyon merkezini 10. seviyeye çıkar', s => s.hub, 10, 3000],
+    ['e100k', 'Toplam 100.000 enerji üret', s => s.total, 100000, 8000]
   ].map(([id, name, value, goal, reward]) => ({ id, name, value, goal, reward }));
   function claim(s, q) {
     if (s.quests.includes(q.id) || q.value(s) < q.goal) return false;
@@ -348,7 +362,7 @@ const Sound = (() => {
   // Saat tıkırtısı, yumuşak akorlar ve müzik kutusu melodisi
   function beat(i, at) {
     const chord = CHORDS[world || mood][Math.floor(i / 8) % 4];
-    note(i % 2 ? 1500 : 2100, at, 0.04, 0.025, 'square', music, 0.002);
+    note(i % 2 ? 880 : 1174, at, 0.09, 0.008, 'sine', music, 0.01);
     if (i % 8 === 0) {
       chord.forEach(n => note(hz(n), at, BEAT * 9, 0.05, 'triangle', music, 1.2));
       note(hz(chord[0] - 12), at, BEAT * 8, 0.09, 'sine', music, 0.4);
@@ -364,6 +378,45 @@ const Sound = (() => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.1;
     while (next < ctx.currentTime + 0.6) { beat(step++, next); next += BEAT; }
   }
+  // Merkezi efekt ailesi: Re minör pentatonik, yumuşak cam/enerji tınısı
+  let bus, voices = 0, lastAt = 0;
+  const seen = {};
+  function v(f, at, len, vol, to = f, type = 'sine') {
+    if (voices >= 14) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(bus); voices++;
+    o.onended = () => { voices--; o.disconnect(); g.disconnect(); };
+    o.start(t); o.stop(t + len + 0.02);
+  }
+  const chime = (notes, gap, len, vol) => notes.forEach((n, i) => { v(hz(n), i * gap, len, vol); v(hz(n) * 2.005, i * gap, len * 0.5, vol * 0.25); });
+  const SFX = {
+    click: () => v(hz(81), 0, 0.06, 0.07, hz(74)),
+    menu: () => chime([69, 76], 0.045, 0.14, 0.04),
+    collect: () => { v(hz(62), 0, 0.11, 0.08, hz(81)); v(hz(86), 0.05, 0.12, 0.025); },
+    upgrade: () => { v(hz(38), 0, 0.35, 0.12, hz(62), 'triangle'); chime([69, 74, 81], 0.07, 0.3, 0.06); },
+    quest: () => chime([74, 77, 81, 86], 0.085, 0.5, 0.07),
+    level: () => { v(hz(38), 0, 1.1, 0.12, hz(50), 'triangle'); chime([62, 69, 74, 81, 86], 0.11, 0.8, 0.07); },
+    scan: () => { v(hz(57), 0, 0.5, 0.06, hz(93)); v(hz(57) * 1.01, 0.1, 0.45, 0.04, hz(93)); chime([74], 0, 0.6, 0.04); },
+    found: () => chime([69, 76, 74, 81, 88], 0.1, 0.65, 0.065),
+    gate: () => { v(hz(26), 0, 1.6, 0.25, hz(38)); v(hz(50), 0, 1.4, 0.06, hz(86), 'triangle'); },
+    error: () => { v(hz(57), 0, 0.13, 0.08, hz(56), 'triangle'); v(hz(53), 0.12, 0.2, 0.08, hz(52), 'triangle'); }
+  };
+  function play(name) {
+    if (!on || document.hidden) return;
+    if (!ctx) unlock();
+    if (!ctx) return;
+    const now = performance.now();
+    if (now - (seen[name] || 0) < 70) return;
+    seen[name] = lastAt = now;
+    if (ctx.state !== 'running') ctx.resume();
+    SFX[name]();
+  }
+  const recent = () => performance.now() - lastAt < 50;
+
   // Tarayıcılar sesi yalnızca bir dokunuştan sonra açar
   function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -372,6 +425,7 @@ const Sound = (() => {
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
       music = ctx.createGain(); music.connect(master);
+      bus = ctx.createGain(); bus.gain.value = 0.8; bus.connect(master);
       echo = ctx.createDelay(); echo.delayTime.value = BEAT * 0.75;
       const back = ctx.createGain(); back.gain.value = 0.35;
       echo.connect(back); back.connect(echo); echo.connect(music);
@@ -383,21 +437,20 @@ const Sound = (() => {
   function hush() {
     clearInterval(blipTimer); duck(false);
   }
-  // Robot konuşması: "bıdı bıdı". who: 'aren' veya 'narrator'
+  // Hikâye: harf başına ses yok; yaklaşık her 0,4 saniyede hafif bir enerji titreşimi
   function say(text, who) {
     hush();
     if (!on || !ctx) return;
     duck(true);
-    const base = who === 'aren' ? 180 : 260;
-    let i = 0;
+    const base = who === 'aren' ? 62 : 69;
+    let i = 0, n = 0;
     blipTimer = setInterval(() => {
-      const ch = text[i];
-      if (ch === undefined) return hush();
+      if (i >= text.length) return hush();
       i += 3;
-      if (!/\p{L}|\d/u.test(ch)) return;          // boşluk ve noktalamada kısa es
-      const pitch = base * [1, 1.25, 0.85, 1.5, 1.12][ch.charCodeAt(0) % 5];
-      note(pitch, ctx.currentTime, 0.075, 0.07, 'square', master, 0.008);
-    }, 84);                                          // daktilo hızıyla aynı: 3 harf = 84 ms
+      if (n++ % 5 || document.hidden) return;
+      const f = hz(base + [0, 3, 7, 5, 10][(n / 5 | 0) % 5]);
+      v(f, 0, 0.3, 0.022); v(f * 1.008, 0.02, 0.28, 0.016);
+    }, 84);
   }
 
   window.setWorld = w => { world = w; };
@@ -422,7 +475,7 @@ const Sound = (() => {
   document.addEventListener('visibilitychange', run);
   addEventListener('pagehide', hush);
 
-  return { unlock, say, hush, paint, mood: m => mood = m };
+  return { unlock, say, hush, paint, play, recent, mood: m => mood = m };
 })();
 </script>
 <script>
@@ -464,7 +517,7 @@ const Story = (() => {
       ['voran', 'Profesör yarım söyledi. Kapıyı kimse açmamalı; sen hariç. O yüzden seni durduracağım.', 'dark'],
       c.nabiz === 0 ? ['mira', 'Varlıkla konuştun. Voran artık burada olduğunu biliyor.', 'in'] : ['mira', 'Sustun, ama Voran yine de buldu. Demek başka bir haber kaynağı var.', 'in'],
       ['mira', 'Antik çağda bir sinyal var: Voran’ın mührü. Yolculuk oradan başlayacak.', 'out']] },
-    kapi: { name: 'İlk Kapı', task: 'Seviye 4’e ulaşıp ilk zaman kapısını aç', when: s => s.total >= 900, lines: c => [
+    kapi: { name: 'İlk Kapı', task: 'Seviye 10’a ulaşıp ilk zaman kapısını aç', when: s => s.total >= 8100, lines: c => [
       ['', 'İstasyonun altındaki halka, on yedi yıl sonra ilk kez döndü. Öbür taraftan sıcak kum savruldu.', 'lights'],
       ['mira', 'Hedef: Antik Mısır, MÖ 2560. Sinyaldeki mühür Voran’a ait.', 'in'],
       ['aras', 'Kayıt 021. İlk yolculukta yanımda küçük biri vardı. Kuma adını yazmıştı. Onu oraya bir daha götürmedim.', 'pan'],
@@ -483,7 +536,7 @@ const Story = (() => {
         ['Bana tuzak kuruyor', ['mira', 'Olası. Ancak mesajdaki tarih hesabı doğru. Ben de kontrol ettim.', 'glitch']],
         ['MIRA, sen ne saklıyorsun?', ['mira', 'Seninle ilgili bir şeyi. Kendi isteğimle mühürledim. Takvim onarılmadan açamam.', 'in']]] },
       ['aras', 'Kayıt 030. Takvim kırıldı. {ad}, bunu duyarsan... saymayı bırakma.', 'dark']] },
-    roma: { name: 'Tekrarlanan Gün', task: 'Seviye 8’e ulaşıp Roma sinyalini izle', when: s => s.total >= 4900, lines: c => [
+    roma: { name: 'Tekrarlanan Gün', task: 'Seviye 40’a ulaşıp Roma sinyalini izle', when: s => s.total >= 152100, lines: c => [
       ['', 'Roma, MS 80. Kolezyum’un açılış günü. Güneş batmadan sahne başa sarıyor.', 'out'],
       ['mira', 'Bu gün 214 kez tekrarlandı. Takvim kırığı dediğimiz şey bu.', 'glitch'],
       ['voran', c.voran === 0 ? 'Mesajıma inandığını duydum. O halde bak: bu insanlar yarını hiç görmeyecek.' : 'Bana inanmak zorunda değilsin. Saymayı biliyorsan gözlerine inan.', 'dark'],
@@ -505,7 +558,7 @@ const Story = (() => {
       ['aras', 'Söz veriyorum, bu son. Yankı, söz veriyorum, bu son.', 'glitch'],
       ['mira', 'Aynı yemin on altı kez kaydedilmiş. Orman, gelecekten de ses alıyor. Koordinat: 2987.', 'in'],
       ['nabiz', 'Gelecek bir yer değil. Ödenmemiş bir borç.', 'dark']] },
-    heykel: { name: 'Meydandaki Heykel', task: 'Seviye 22’ye ulaşıp geleceğin sinyalini aç', when: s => s.total >= 44100, lines: c => [
+    heykel: { name: 'Meydandaki Heykel', task: 'Seviye 200’e ulaşıp geleceğin sinyalini aç', when: s => s.total >= 3960100, lines: c => [
       ['', 'Chronos göğe doğru büyümüş. Meydanda bir heykel var. Yüzü senin yüzün.', 'out'],
       ['', 'Kaidede tek satır: Zamanı bırakan kişinin anısına.', 'in'],
       ['mira', 'Bırakan. Kurtarılan ya da kurtaran değil. Bu kayıt henüz yaşanmadı.', 'glitch'],
@@ -518,7 +571,7 @@ const Story = (() => {
       ['mira', c.heykel === 1 ? 'Bırakırım dedin. O yüzden sana doğruyu söylüyorum: bunun bir yolu var.' : 'Kabul etmiyorsun. O halde başka bir yol bulmak için doğruyu bilmen gerek.', 'in'],
       ['mira', 'Yarın, on yedinci kapının arkasında tutuluyor. Onu kilitleyen kişiyi tanıyorsun: Voran.', 'glitch'],
       ['voran', 'Kapıya gelmeden önce beni dinle. O gece ne yaptığımı kimse bilmiyor. MIRA bile.', 'dark']] },
-    nobet: { name: 'O Gece', task: 'Seviye 26’ya ulaşıp Voran’ın kanalını aç', when: s => s.total >= 62500, lines: c => [
+    nobet: { name: 'O Gece', task: 'Seviye 400’e ulaşıp Voran’ın kanalını aç', when: s => s.total >= 15920100, lines: c => [
       ['voran', 'Dinlemeye geldin. İyi. Profesör o gece on sekizinci kez çekirdeğe yürüdü.', 'in'],
       ['voran', 'Takvimde tek bir gün kalmıştı: yarın. Onu da harcayacaktı.', 'dark'],
       ['mira', 'Kayıtlarım o saatte kapalı. Voran’ı doğrulayamıyorum. Yalanlayamıyorum da.', 'glitch'],
@@ -537,7 +590,7 @@ const Story = (() => {
       ['mira', 'İki imza gerekiyor. Biri Voran’ın. Diğeri bir çocuğun parmak izi.', 'in'],
       ['voran', c.guven === 0 ? 'Birlikte demiştin. Elim kapıda. Sıra sende.' : 'Tek başına demiştin. Kapı tek imzayı kabul etmiyor. Ben buradayım.', 'pan'],
       ['mira', 'Kapıyı taşıyacak güç için enerji biriktir. Bu kez acele etme.', 'out']] },
-    onyedi: { name: '17 Numaralı Kapı', task: '17 numaralı kapıya ulaş: toplam 150.000 enerji üret', when: s => s.total >= 150000, title: 'Bölüm 6 tamamlandı: 17 Numaralı Kapı', lines: c => [
+    onyedi: { name: '17 Numaralı Kapı', task: '17 numaralı kapıya ulaş: toplam 50.000.000 enerji üret', when: s => s.total >= 50000000, title: 'Bölüm 6 tamamlandı: 17 Numaralı Kapı', lines: c => [
       ['', 'Kapı açıldı. İçeride küçük bir oda, bir çocuk yatağı ve duvarda on altı çizik.', 'out'],
       ['aras', 'Buraya geldiysen Voran yarını korumayı başardı. Ben de çekirdeğe girdim, bir daha harcamayayım diye.', 'in'],
       ['nabiz', 'On altı kez yaşadın. On altı kez silindin. Silinen günler bir yere gitmedi. Bana dönüştü.', 'glitch'],
@@ -572,7 +625,7 @@ const Story = (() => {
     ['Ses kaydı: Ormandaki çocuk', s => s.map.found.includes('forest'), 'Küçük bir ses: Baba, saat neden hep aynı?'],
     ['Belge: Pazar makbuzu', s => (s.map.era || 0) >= 3, 'Satılan: bir yarın. Alıcı: Voran. Ödeme: hatıraları.'],
     ['Belge: Voran’ın günlüğü', s => s.map.found.includes('zero'), 'Unutursam diye yazıyorum: o benim dostumdu. Çocuğunu ben de beklerdim.'],
-    ['Hologram: On altı çizik', s => s.total >= 150000, 'Her çiziğin yanında MIRA’nın notu: Bu kez farklı olsun.'],
+    ['Hologram: On altı çizik', s => s.total >= 50000000, 'Her çiziğin yanında MIRA’nın notu: Bu kez farklı olsun.'],
     ['Belge: MIRA güncellemesi', s => s.hub >= 1, 'Hafıza mührü talebi onaylandı. Talep eden: MIRA. Gerekçe: Onu korumak için.']
   ];
 
@@ -885,17 +938,20 @@ window.addEventListener('online', () => key && keep());
     const name = $('user').value.trim().toLowerCase(), password = $('pass').value;
     if (!/^[a-z0-9_]{3,20}$/.test(name) || password.length < 6)
       return $('msg').textContent = 'Kullanıcı adı 3-20 karakter (İngilizce harf, rakam, _), şifre en az 6 karakter olmalı.';
+    if (isNew && !$('terms').checked)
+      return $('msg').textContent = 'Hesap açmak için kullanıcı sözleşmesini kabul etmelisin.';
     Sound.unlock();
     $('in').disabled = $('up').disabled = true; $('msg').textContent = 'Bağlanıyor…';
     try {
       await DB[isNew ? 'signUp' : 'signIn']({ username: name, password });
+      if (isNew) await DB.accept('1').catch(() => {});
       await start();
     } catch (e) { $('msg').textContent = e.message; }
     $('in').disabled = $('up').disabled = false;
   }
   $('in').onclick = () => login(false);
   $('form').onsubmit = e => e.preventDefault();
-  $('pass').onkeydown = e => { if (e.key === 'Enter') login(false); };
+  $('pass').onkeydown = e => { if (e.key === 'Enter' && !$('in').disabled) login(false); };
   $('up').onclick = () => login(true);
   $('tap').onclick = () => {
     if (dead) return;
@@ -916,7 +972,7 @@ window.addEventListener('online', () => key && keep());
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); }
   catch (e) { cv.hidden = true; return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   cam.position.set(0, 1.6, 7); cam.lookAt(0, 1.25, 0);
   scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x10142a, 1));
@@ -961,7 +1017,10 @@ window.addEventListener('online', () => key && keep());
   document.getElementById('tap').addEventListener('click', () => cheer = 1);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let w = 0;
+  let drawn = 0;
   renderer.setAnimationLoop(ms => {
+    if (ms - drawn < 30) return;                             // pil için en fazla ~30 kare/sn
+    drawn = ms;
     if (!cv.clientWidth) return;                             // görünmüyorsa çizme
     if (w !== cv.clientWidth) {
       w = cv.clientWidth; renderer.setSize(w, cv.clientHeight, false);
@@ -991,10 +1050,10 @@ window.addEventListener('online', () => key && keep());
 (() => {
   // [ad, yıl, seviye, gereken bölge, simge, renk, hikâye]
   const WORLDS = [
-    ['Antik Mısır', 'MÖ 2560', 4, 0, '𓂀', '#6b4a12', 'Piramidin gölgesi ters yöne uzuyor. Rahipler, gökten inen bir “saat bekçisi” bekliyor. Duvardaki kabartmada senin istasyonun var.'],
-    ['Roma', 'MS 80', 8, 1, '🏛', '#6e1f24', 'Kolezyum’un açılış günü sürekli baştan yaşanıyor. Bir senatör sana bronz bir dişli uzatıyor: “Bunu Profesör Aras bıraktı.”'],
-    ['Orta Çağ', '1348', 14, 2, '🏰', '#1f4d36', 'İlk mekanik saati yapan usta, çizimleri rüyasında gördüğünü söylüyor. Çizimlerin köşesinde Kronos’un mührü duruyor.'],
-    ['Gelecek Şehri', '2987', 22, 3, '🛸', '#3b1d78', 'Kronos burada hiç donmamış, göğe doğru büyümüş. Meydandaki heykelin yüzü tanıdık: bu sensin.']
+    ['Antik Mısır', 'MÖ 2560', 10, 0, '𓂀', '#6b4a12', 'Piramidin gölgesi ters yöne uzuyor. Rahipler, gökten inen bir “saat bekçisi” bekliyor. Duvardaki kabartmada senin istasyonun var.'],
+    ['Roma', 'MS 80', 40, 1, '🏛', '#6e1f24', 'Kolezyum’un açılış günü sürekli baştan yaşanıyor. Bir senatör sana bronz bir dişli uzatıyor: “Bunu Profesör Aras bıraktı.”'],
+    ['Orta Çağ', '1348', 100, 2, '🏰', '#1f4d36', 'İlk mekanik saati yapan usta, çizimleri rüyasında gördüğünü söylüyor. Çizimlerin köşesinde Kronos’un mührü duruyor.'],
+    ['Gelecek Şehri', '2987', 200, 3, '🛸', '#3b1d78', 'Kronos burada hiç donmamış, göğe doğru büyümüş. Meydandaki heykelin yüzü tanıdık: bu sensin.']
   ];
   const $ = id => document.getElementById(id);
   const box = document.createElement('div');
@@ -1082,9 +1141,9 @@ setInterval(async () => {
 (() => {
   // [ad, gereken seviye, kalıntılar]
   const MAPS = [
-    ['Saat Mahzeni', 6, ['Paslı anahtar', 'Kırık akrep', 'Aras’ın ilk notu']],
-    ['Batık Kütüphane', 12, ['Islak takvim', 'Cam mürekkep', 'Yazılmamış sayfa']],
-    ['Ay Gözlemevi', 20, ['Gümüş mercek', 'Yıldız haritası', 'Son saniye']]
+    ['Saat Mahzeni', 40, ['Paslı anahtar', 'Kırık akrep', 'Aras’ın ilk notu']],
+    ['Batık Kütüphane', 200, ['Islak takvim', 'Cam mürekkep', 'Yazılmamış sayfa']],
+    ['Ay Gözlemevi', 700, ['Gümüş mercek', 'Yıldız haritası', 'Son saniye']]
   ];
   const $ = id => document.getElementById(id);
   const wrap = document.createElement('div');
@@ -1238,7 +1297,7 @@ function update() {
 // Reaktör, araştırmalar ve Kronos kristali
 (() => {
   const $ = id => document.getElementById(id);
-  const ITEMS = { reactor: ['☢', 'Zaman reaktörü', 'Saniyede +50 enerji. Seviye 10’da açılır.'],
+  const ITEMS = { reactor: ['☢', 'Zaman reaktörü', 'Saniyede +50 enerji. Seviye 250’de açılır.'],
     r_flow: ['≋', 'Akış kuramı', 'Tüm üretime +%15. Laboratuvar gerekli.'],
     r_tap: ['◈', 'Rezonans', 'Dokunuşa +%50. Laboratuvar gerekli.'] };
   const wrap = document.createElement('div');
@@ -1288,7 +1347,7 @@ function update() {
     try {
       const d = await DB.prestige(doIt);
       title.textContent = `Zaman yıldızı: ${d.stars}`;
-      note.textContent = d.ok ? 'Yeniden doğdun!' : d.gain ? `Şimdi doğarsan +${d.gain} yıldız` : 'Bu hayatta toplam 100.000 enerji üretince açılır';
+      note.textContent = d.ok ? 'Yeniden doğdun!' : d.gain ? `Şimdi doğarsan +${d.gain} yıldız` : 'Bu hayatta toplam 5.000.000 enerji üretince açılır';
       btn.disabled = !d.gain; btn.textContent = 'Doğ'; armed = false;
       if (d.ok) document.dispatchEvent(new Event('visibilitychange'));
     } catch (e) { note.textContent = e.message; }
@@ -1438,52 +1497,28 @@ body .bar span{background:linear-gradient(#bdefff,#39c6ff 50%,#1479c4);box-shado
 body h2{color:#f1cd82;text-shadow:0 1px 0 #000,0 0 12px #e7b85a44}
 </style>
 <script>
-// Etkileşim sesleri (ses kapalıyken susar)
+// Etkileşim sesleri: tamamı merkezi Sound yöneticisinden
 (() => {
   const $ = id => document.getElementById(id);
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  let ctx;
-  const muted = () => document.querySelector('[data-sound]')?.textContent === '🔇';
-  // başlangıç ve bitiş frekansı, gecikme, süre, ses, dalga
-  function tone(from, to, at, len, vol, type = 'sine') {
-    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
-    o.type = type;
-    o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
-  }
-  const SFX = {
-    click: () => { tone(1800, 500, 0, 0.035, 0.08, 'square'); tone(220, 90, 0.012, 0.05, 0.1, 'triangle'); },
-    upgrade: () => { tone(160, 900, 0, 0.3, 0.07, 'sawtooth'); [660, 990, 1320].forEach((f, i) => tone(f, f, 0.16 + i * 0.07, 0.12, 0.06, 'square')); },
-    reward: () => [1047, 1319, 1568, 2093].forEach((f, i) => { tone(f, f, i * 0.08, 0.7, 0.08); tone(f * 2.76, f * 2.76, i * 0.08, 0.25, 0.02); }),
-    menu: () => tone(320, 640, 0, 0.18, 0.07),
-    gate: () => { tone(40, 110, 0, 1.6, 0.3); tone(55, 440, 0, 1.4, 0.07, 'sawtooth'); tone(1200, 150, 0.3, 1.2, 0.05); },
-    error: () => { tone(220, 200, 0, 0.11, 0.1, 'square'); tone(165, 150, 0.14, 0.16, 0.1, 'square'); }
+  const play = Sound.play;
+  const hook = (name, sound) => {
+    const f = Game[name];
+    Game[name] = (s, x) => { const ok = f(s, x); if (ok) play(sound(s, x)); return ok; };
   };
-  function play(name) {
-    if (muted()) return;
-    ctx ||= new AC();
-    ctx.resume();
-    SFX[name]();
-  }
+  hook('buy', () => 'upgrade'); hook('claim', () => 'quest'); hook('restore', () => 'upgrade');
+  hook('explore', (s, z) => s.map.found.includes(z.id) ? 'found' : 'scan');
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b) return;
-    const quake = b.closest('#quake'), dig = b.closest('#dig');
-    if (b.closest('nav') || b.id === 'story') play('menu');
-    else if (b.closest('#list')) play('upgrade');
-    else if (b.closest('#quests') || b.textContent === 'Tamamla') play('reward');
-    else play('click');
+    if (!b || b.matches('[data-sound]')) return;
+    const quake = e.target.closest('#quake'), dig = e.target.closest('#dig');
+    if (!Sound.recent()) play(b.id === 'tap' ? 'collect' : b.closest('nav') || b.id === 'story' ? 'menu' : b.textContent === 'Tamamla' ? 'quest' : 'click');
     if (quake || dig) setTimeout(() => {
-      const text = (quake ? quake.querySelector('[role=status]') : $('dig').firstChild).textContent;
-      if (/düzeldi|bulundu/.test(text)) play('reward');
+      const text = (quake ? quake.querySelector('[role=status]') : $('dig')?.firstChild)?.textContent || '';
+      if (/düzeldi|bulundu/.test(text)) play('found');
       else if (/bozuldu|hakkı bitti/.test(text)) play('error');
-    });
-  }, true);
-  // Sunucu onaylı işlemler: başarıya veya hataya göre ses
+    }, 80);
+  });
+  // Sunucu onaylı işlemler
   const wrap = (name, sound) => {
     const call = DB[name];
     DB[name] = async arg => {
@@ -1495,15 +1530,21 @@ body h2{color:#f1cd82;text-shadow:0 1px 0 #000,0 0 12px #e7b85a44}
       } catch (e) { if (asked) play('error'); throw e; }
     };
   };
-  wrap('shop', 'upgrade'); wrap('heart', 'upgrade'); wrap('prestige', 'reward'); wrap('daily', 'reward');
+  wrap('shop', 'upgrade'); wrap('heart', 'upgrade'); wrap('prestige', 'level'); wrap('daily', 'quest');
   const gate = window.openGate;
   window.openGate = color => { play('gate'); gate(color); };
+  let shown = 0;   // ilk yazım (giriş) ses çalmaz
+  new MutationObserver(() => {
+    const n = +$('level').textContent;
+    if (shown && n > shown) play('level');
+    shown = n;
+  }).observe($('level'), { childList: true });
   const watch = (id, bad) => new MutationObserver(() => {
     const t = $(id).textContent;
     if (t && bad.test(t)) play('error');
   }).observe($(id), { childList: true });
   watch('msg', /^(?!Bağlanıyor)/);
-  watch('toast', /onaylamadı|açılır/);
+  watch('toast', /onaylamadı|uygulanamadı|açılır/);
 })();
 </script>
 <script>
@@ -1812,7 +1853,7 @@ body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:fle
     art.innerHTML = draw(ship);
     list.replaceChildren(
       ...Object.entries(M).map(([k, m]) => { const max = ship[k] >= 5;
-        return row(`${m[0]} · ${ship[k]}/5`, m[1], max ? '✓' : `${(5000 * 3 ** ship[k]).toLocaleString('tr')} ⚡`, max, 'up', k); }),
+        return row(`${m[0]} · ${ship[k]}/5`, m[1], max ? '✓' : `${(50000 * 4 ** ship[k]).toLocaleString('tr')} ⚡`, max, 'up', k); }),
       ...Object.entries(Z).map(([id, [name, need]]) => {
         const done = ship.found.includes(id), trip = ship.trip, mine = trip?.id === id;
         const left = mine ? Math.max(0, Math.ceil((trip.end - now) / 60000)) : 0;
@@ -1887,11 +1928,11 @@ body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:fle
 // Büyük Zaman Anomalileri: maliyet, süre ve ödül sunucuda (tk_anomaly)
 (() => {
   const A = {
-    sun: { name: 'Çift Gün Batımı', lv: 8, base: 5000, tech: 'Güneş Sabitleyici (üretim +%5)', relic: 'İkiz Güneş Merceği + 10 💎', stages: [
+    sun: { name: 'Çift Gün Batımı', lv: 100, base: 5000, tech: 'Güneş Sabitleyici (üretim +%5)', relic: 'İkiz Güneş Merceği + 10 💎', stages: [
       ['Şehirde iki güneş birden batıyor. Saatler hangisine uyacağını bilmiyor.', 'Kule saatini ayarla', 'Gölgeleri izle'],
       ['İkinci güneş, henüz yaşanmamış bir akşamdan sızıyor.', 'Yarığı kapat', 'Yarıktan geç'],
       ['Öteki akşamda biri seni bekliyor.', 'Zamanı sabitle', 'Emaneti al']] },
-    mute: { name: 'Susan Yüzyıl', lv: 20, base: 50000, tech: 'Yankı Bobini (üretim +%10)', relic: 'Sessiz Çan + 20 💎', stages: [
+    mute: { name: 'Susan Yüzyıl', lv: 500, base: 50000, tech: 'Yankı Bobini (üretim +%10)', relic: 'Sessiz Çan + 20 💎', stages: [
       ['Koca bir yüzyıldan hiç ses gelmiyor.', 'Frekans tara', 'Arşivi araştır'],
       ['Sessizliğin ortasında dev bir çan asılı.', 'Titreşimi taklit et', 'Çanın içine gir'],
       ['Çan bir kez çalarsa yüzyıl uyanacak.', 'Yankıyı kaydet', 'Çanı sustur']] } };
@@ -1961,7 +2002,7 @@ body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:fle
       const a = document.createElement('article'), l = r[k], max = l >= 3;
       a.innerHTML = `<div><h3>${name} · ${l}/3</h3><small>${f}. kat · ${effect}</small></div><button></button>`;
       const b = a.querySelector('button');
-      b.textContent = max ? '✓' : !open(f) ? '🔒' : `${(10000 * 4 ** l).toLocaleString('tr')} ⚡`;
+      b.textContent = max ? '✓' : !open(f) ? '🔒' : `${(100000 * 5 ** l).toLocaleString('tr')} ⚡`;
       b.disabled = max || !open(f); b.onclick = () => call(k);
       return a;
     }));
@@ -1982,6 +2023,164 @@ body #cine{background:#02040a;cursor:default;overflow:hidden;justify-content:fle
   setInterval(() => { if (!was && !$('game').hidden) { was = true; setTimeout(poll, 1500); } }, 500);
   setInterval(poll, 30000);
   $('nav-station').addEventListener('click', poll);
+})();
+</script>
+<script>
+// Hesap silme (Play Store şartı): şifre ile onay
+(() => {
+  const box = document.createElement('div');
+  box.innerHTML = '<br><button class="ghost">Hesabımı sil</button><div hidden><p>Hesabın ve tüm ilerlemen kalıcı olarak silinir. Onaylamak için şifreni yaz.</p><input type="password" aria-label="Şifre" autocomplete="current-password"><button class="ghost">Kalıcı olarak sil</button><p role="status"></p></div>';
+  document.getElementById('v-station').append(box);
+  const [open, confirm] = box.querySelectorAll('button'), panel = box.querySelector('div'), input = box.querySelector('input'), status = box.querySelector('[role=status]');
+  open.onclick = () => { panel.hidden = !panel.hidden; };
+  confirm.onclick = async () => {
+    confirm.disabled = true; status.textContent = 'Siliniyor…';
+    try { await DB.remove(input.value); status.textContent = 'Hesabın silindi.'; setTimeout(() => location.reload(), 1500); }
+    catch (e) { status.textContent = e.message; confirm.disabled = false; }
+  };
+})();
+</script>
+<script>
+// Kayıt için sözleşme onayı
+(() => {
+  const row = document.createElement('div');
+  row.style.cssText = 'margin:8px 0;font-size:14px;line-height:1.5';
+  row.innerHTML = '<label><input type="checkbox" id="terms" style="width:auto;margin-right:8px"><span>Kullanıcı sözleşmesini okudum, kabul ediyorum (yalnızca yeni hesap).</span></label><br><a href="kosullar.html" target="_blank" style="color:inherit">Kullanıcı sözleşmesi</a> · <a href="gizlilik.html" target="_blank" style="color:inherit">Gizlilik ve aydınlatma metni</a>';
+  document.getElementById('up').before(row);
+})();
+</script>
+<script>
+// Sözleşme metinleri oyunun içinde açılır
+(() => {
+  const DOCS = {"kosullar": "<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TIMEKEEPER Kullanıcı Sözleşmesi<\/title><style>body{font:16px/1.65 system-ui;max-width:700px;margin:auto;padding:24px;background:#0b1226;color:#e6edff}h1,h2{color:#e2bd6b}a{color:#e2bd6b}<\/style><h1>TIMEKEEPER Kullanıcı Sözleşmesi<\/h1><p>Geliştirici: [AD SOYAD / ŞİRKET UNVANI]<br>Adres: [AÇIK ADRES]<br>E-posta: [E-POSTA]<br>Yürürlük tarihi: [TARİH]<\/p><h2>1. Taraflar ve kabul<\/h2><p>1.1. Bu sözleşme, TIMEKEEPER oyununu (\"Oyun\") sunan geliştirici ile Oyun'u kullanan kişi (\"Kullanıcı\") arasındadır.<\/p><p>1.2. Kullanıcı, hesap oluştururken sözleşmeyi okuyup onaylar. Onaylamayan kişi Oyun'u kullanmamalıdır.<\/p><h2>2. Yaş şartı<\/h2><p>2.1. 18 yaşından küçükler Oyun'u veli veya yasal temsilcisinin izniyle kullanabilir.<\/p><p>2.2. Küçüklerin satın alma işlemleri için veli onayı gerekir. Veliler Google Play'deki satın alma doğrulamasını açık tutmalıdır.<\/p><h2>3. Hesap<\/h2><p>3.1. Kullanıcı şifresini gizli tutar ve başkasıyla paylaşmaz. E-posta alınmadığı için unutulan şifre sıfırlanamayabilir.<\/p><p>3.2. Kullanıcı adı hakaret, nefret söylemi veya başkasının kimliğine bürünme içeremez.<\/p><p>3.3. Hesap satılamaz, devredilemez veya kiralanamaz.<\/p><h2>4. Sanal içerik<\/h2><p>4.1. Enerji, kristal, yıldız ve diğer oyun içi öğelerin gerçek para değeri yoktur; paraya çevrilemez ve oyun dışında aktarılamaz.<\/p><p>4.2. Satın alınan sanal içerik için Kullanıcıya yalnızca Oyun içinde kişisel kullanım hakkı verilir.<\/p><h2>5. Satın almalar<\/h2><p>5.1. Gerçek parayla satış sunulduğunda ödemeler Google Play üzerinden alınır. Geliştirici kart bilgilerini görmez veya saklamaz.<\/p><p>5.2. Ürünün içeriği, miktarı ve vergiler dahil fiyatı satın alma onayından önce gösterilir.<\/p><p>5.3. İçerik, ödeme doğrulandıktan sonra hesaba tanımlanır. Teslim edilmezse Kullanıcı işlem numarasıyla destek isteyebilir.<\/p><h2>6. Cayma hakkı ve iade<\/h2><p>6.1. Elektronik ortamda anında ifa edilen dijital içeriklerde, mevzuattaki şartlar gerçekleştiğinde 14 günlük cayma hakkı kullanılamaz. Kullanıcı satın alma öncesinde bu konuda ayrıca bilgilendirilir ve onayı alınır.<\/p><p>6.2. İade talepleri Google Play iade süreçleri veya yukarıdaki e-posta üzerinden iletilebilir.<\/p><p>6.3. Ayıplı veya teslim edilmemiş içeriğe ilişkin kanuni haklar saklıdır.<\/p><p>6.4. İade edilen veya ödemesi geri alınan içerik hesaptan düşülebilir.<\/p><h2>7. Yasak davranışlar<\/h2><p>7.1. Hile, otomatik tıklama, bot, sunucu isteklerini değiştirme ve hata istismarı yasaktır.<\/p><p>7.2. Sahte ödeme, yetkisiz erişim, tersine mühendislik (kanunun izin verdiği haller dışında) ve hizmeti aksatma yasaktır.<\/p><h2>8. Askıya alma ve kapatma<\/h2><p>8.1. İhlal halinde hesap uyarılabilir, askıya alınabilir veya kapatılabilir. Ölçülülük gözetilir ve Kullanıcı e-postayla itiraz edebilir.<\/p><p>8.2. Kullanıcı hesabını Oyun içinden veya hesap silme sayfasından dilediği zaman silebilir. Silme geri alınamaz; kullanılmamış sanal içerik de silinir. Kanuni iade hakları saklıdır.<\/p><h2>9. Hizmette değişiklik ve sona erme<\/h2><p>9.1. Oyun dengesi, fiyatlar ve içerik güncellenebilir. Değişiklikler geçmiş satın almalara ilişkin kanuni hakları ortadan kaldırmaz.<\/p><p>9.2. Hizmet kalıcı olarak kapatılacaksa makul bir süre önce duyurulur ve satışlar durdurulur.<\/p><h2>10. Fikri mülkiyet<\/h2><p>10.1. Oyun'un yazılımı, tasarımı, hikâyesi, sesleri ve markası ilgili hak sahiplerine aittir; izinsiz kopyalanamaz veya dağıtılamaz.<\/p><h2>11. Sorumluluk<\/h2><p>11.1. Bakım, internet veya üçüncü taraf hizmetlerinden kaynaklanan kesintiler olabilir; Oyun'un kesintisiz olacağı taahhüt edilmez.<\/p><p>11.2. Geliştiricinin sorumluluğu yürürlükteki hukukun izin verdiği ölçüde sınırlıdır. Kasıt, ağır kusur, kişiye verilen zarar ve emredici tüketici hakları bakımından sınırlama uygulanmaz.<\/p><h2>12. Uygulanacak hukuk ve uyuşmazlıklar<\/h2><p>12.1. Türk hukuku uygulanır; Kullanıcının yaşadığı ülkenin emredici tüketici kuralları saklıdır.<\/p><p>12.2. Kullanıcı, yasal parasal sınırlara göre Tüketici Hakem Heyetine veya Tüketici Mahkemesine başvurabilir; dava şartı arabuluculuk kuralları saklıdır.<\/p><p>12.3. Sorunların hızlı çözümü için önce e-postayla başvurulması önerilir; bu, yasal başvuru hakkını sınırlamaz.<\/p><h2>13. Değişiklikler<\/h2><p>13.1. Sözleşme değişiklikleri yürürlükten önce Oyun içinde duyurulur; önemli değişikliklerde yeniden onay istenir.<\/p><\/html>", "gizlilik": "<!doctype html><html lang=\"tr\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TIMEKEEPER Gizlilik Politikası ve KVKK Aydınlatma Metni<\/title><style>body{font:16px/1.65 system-ui;max-width:700px;margin:auto;padding:24px;background:#0b1226;color:#e6edff}h1,h2{color:#e2bd6b}a{color:#e2bd6b}<\/style><h1>TIMEKEEPER Gizlilik Politikası ve KVKK Aydınlatma Metni<\/h1><p>Geliştirici: [AD SOYAD / ŞİRKET UNVANI]<br>Adres: [AÇIK ADRES]<br>E-posta: [E-POSTA]<br>Yürürlük tarihi: [TARİH]<\/p><h2>1. Veri sorumlusu<\/h2><p>1.1. Yukarıda bilgileri yazılı geliştirici, kişisel verilerinin veri sorumlusudur.<\/p><h2>2. İşlenen veriler<\/h2><p>2.1. Kullanıcı adı ve şifrenin geri çevrilemez özeti (hash). Kayıt için e-posta istenmez.<\/p><p>2.2. Oyun ilerlemesi, hikâye kayıtları, oturum ve işlem kayıtları.<\/p><p>2.3. Hesap açma sınırı için IP adresi; sunucu sağlayıcısının teknik kayıtlarında da IP tutulabilir.<\/p><p>2.4. Cihazda ses tercihi ve henüz gönderilmemiş işlemler.<\/p><p>2.5. Satın alma sunulduğunda ürün, tarih, sipariş numarası ve doğrulama belirteci. Kart bilgileri Google tarafından işlenir.<\/p><p>2.6. Destek için yazarsan e-posta adresin ve mesajın.<\/p><h2>3. Amaçlar ve hukuki sebepler<\/h2><p>3.1. Hesap, kayıt ve satın alma teslimi: sözleşmenin kurulması ve ifası (KVKK m.5/2-c).<\/p><p>3.2. Vergi, muhasebe ve tüketici yükümlülükleri: hukuki yükümlülük (m.5/2-ç).<\/p><p>3.3. Güvenlik ve hile önleme: temel haklarına zarar vermeyen meşru menfaat (m.5/2-f).<\/p><p>3.4. Uyuşmazlıklarda hakların korunması: hakkın tesisi, kullanılması veya korunması (m.5/2-e).<\/p><h2>4. Toplama yöntemi<\/h2><p>4.1. Veriler Oyun'a girdiğin bilgiler ve cihazınla sunucu arasındaki otomatik iletişim yoluyla toplanır.<\/p><h2>5. Paylaşım ve yurt dışı aktarım<\/h2><p>5.1. Sunucu için Supabase; ödeme için Google Play; dosya sunumu için cdnjs (Cloudflare) ve Google Fonts kullanılır.<\/p><p>5.2. Bu sağlayıcıların sunucuları yurt dışında olabilir. Aktarımlar KVKK m.9'daki şartlara uygun yapılır.<\/p><p>5.3. Kanunen yetkili makamlarla zorunlu olduğu ölçüde paylaşım yapılabilir. Verilerin satılmaz.<\/p><p>5.4. Sıralamada kullanıcı adın ve toplam enerjin diğer oyunculara görünür.<\/p><h2>6. Saklama ve silme<\/h2><p>6.1. Hesap verileri hesap silinene kadar saklanır. Silme, Oyun içinden veya hesap silme sayfasından yapılır.<\/p><p>6.2. Kanunen saklanması gereken satın alma ve muhasebe kayıtları ilgili yasal süre boyunca tutulur.<\/p><p>6.3. IP sınırlama kayıtları kısa süreli tutulur ve sonraki kayıtlar sırasında temizlenir.<\/p><h2>7. Güvenlik<\/h2><p>7.1. Şifreler hash'lenir, veriler şifreli bağlantıyla iletilir ve veritabanı erişimi kısıtlanır. Hiçbir sistem tam güvenlik garanti edemez.<\/p><h2>8. Hakların<\/h2><p>8.1. KVKK m.11 uyarınca verinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltme, silme, aktarılan tarafları öğrenme, otomatik analiz sonucuna itiraz ve zararın giderilmesini isteme haklarına sahipsin.<\/p><p>8.2. Başvurunu e-postayla iletebilirsin; en geç 30 gün içinde yanıtlanır. Kişisel Verileri Koruma Kurulu'na şikâyet hakkın vardır.<\/p><p>8.3. AB/AEA'da yaşıyorsan GDPR kapsamında erişim, taşınabilirlik, kısıtlama, itiraz ve denetim makamına şikâyet hakların da vardır.<\/p><h2>9. Çocuklar<\/h2><p>9.1. Velisinin izni olmadan veri verdiği anlaşılan küçüklerin hesapları veli talebiyle silinir.<\/p><h2>10. Değişiklikler<\/h2><p>10.1. Politikadaki önemli değişiklikler Oyun içinde duyurulur.<\/p><\/html>"};
+  const view = document.createElement('div');
+  view.hidden = true;
+  view.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0b1226;flex-direction:column;padding-top:env(safe-area-inset-top,0px)';
+  view.innerHTML = '<button type="button" style="padding:14px;font:inherit">Kapat</button><iframe title="Sözleşme" style="flex:1;border:0;width:100%"></iframe>';
+  document.body.append(view);
+  const frame = view.querySelector('iframe');
+  view.querySelector('button').onclick = () => { view.hidden = true; view.style.display = 'none'; };
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href="kosullar.html"], a[href="gizlilik.html"]');
+    if (!a) return;
+    e.preventDefault();
+    frame.srcdoc = DOCS[a.getAttribute('href').replace('.html', '')];
+    view.hidden = false; view.style.display = 'flex';
+  });
+})();
+</script>
+<script>
+// Canlı istasyon sahnesi: yalnızca görsel, ekonomiye dokunmaz
+(() => {
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'display:block;width:100%;height:210px;border-radius:18px;border:1px solid #c99a4266';
+  cv.setAttribute('aria-label', 'Canlı zaman istasyonu');
+  document.getElementById('station').before(cv);
+  const c = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S = null, sparks = [], flash = 0, level = 0, prev = 0, W = 0;
+  const rate = Game.rate;
+  Game.rate = s => { S = s; return rate(s); };
+  const H = 210, G = 170;
+  const rect = (x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+  const dot = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fill(); };
+  const ring = (x, y, r, from, len, col, w = 2) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, from, from + len); c.stroke(); };
+  // seviye büyüdükçe yapı sayısı yavaşça artar
+  const count = (n, max) => n > 0 ? Math.min(max, 1 + Math.floor(n / 5)) : 0;
+  function gear(x, y, r, a) {
+    for (let i = 0; i < 8; i++) { const b = a + i * Math.PI / 4; dot(x + Math.cos(b) * r, y + Math.sin(b) * r, r / 5, '#c99a42'); }
+    dot(x, y, r, '#c99a42'); dot(x, y, r * 0.45, '#16234a');
+  }
+  function draw(ms) {
+    requestAnimationFrame(draw);
+    if (!S || !cv.clientWidth || ms - prev < 33) return;
+    prev = ms;
+    const t = calm ? 0 : ms / 1000, d = Math.min(devicePixelRatio, 2);
+    if (W !== cv.clientWidth) { W = cv.clientWidth; cv.width = W * d; cv.height = H * d; }
+    c.setTransform(d, 0, 0, d, 0, 0);
+    const sky = c.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#070b1c'); sky.addColorStop(1, '#1b2b5c');
+    rect(0, 0, W, H, sky);
+    for (let i = 0; i < 40; i++) dot((i * 97) % W, (i * 53) % 110, 0.6 + 0.5 * Math.abs(Math.sin(t + i)), '#bcd2ff');
+    const mx = W / 2;
+    ring(mx, 70, 46, 0, 7, '#c99a4255', 3); ring(mx, 70, 46, t * 0.4, 1.2, '#e2bd6b', 3);
+    rect(mx - 24, 70, 48, G - 70, '#263660'); dot(mx, 70, 26, '#32477a');
+    ring(mx, 70, 18, 0, 7, '#e2bd6b');
+    rect(mx - 1, 56, 2, 14, '#fff'); c.save(); c.translate(mx, 70); c.rotate(t * 0.8); rect(-1, -16, 2, 16, '#6fe0ff'); c.restore();
+    rect(0, G, W, H - G, '#101a36'); rect(0, G, W, 2, '#c99a42');
+    const orb = 9 + Math.min(14, S.core / 2) + Math.sin(t * 3) * 2;
+    c.shadowColor = '#39c6ff'; c.shadowBlur = 22; dot(mx, 132, orb, '#6fe0ff'); c.shadowBlur = 0;
+    for (let i = 0; i < count(S.gen, 4); i++) gear(22 + i * 27, G - 14 - (i % 2) * 14, 11, t * (i % 2 ? -1.5 : 1.5));
+    for (let i = 0; i < count(S.lab, 3); i++) {
+      const x = W - 28 - i * 34;
+      rect(x - 13, G - 22, 26, 22, '#3a4f86'); c.fillStyle = '#7fb8e8aa'; c.beginPath(); c.arc(x, G - 22, 13, Math.PI, 0); c.fill();
+      dot(x, G - 10, 3, '#9dffcf');
+    }
+    for (let i = 0; i < count(S.hub, 6); i++) {
+      const x = mx + Math.cos(t * 0.7 + i * 1.05) * (W * 0.34), y = 62 + Math.sin(t * 1.4 + i * 2) * 26;
+      rect(x - 7, y - 3, 14, 6, '#aab9e6'); dot(x, y, 2.5, '#ff9d5c'); rect(x - 11, y - 6, 22, 1, '#aab9e6');
+    }
+    if (S.reactor > 0) { rect(mx + 42, 110, 16, G - 110, '#4b3a7a'); c.shadowColor = '#b58cff'; c.shadowBlur = 16; dot(mx + 50, 108, 8 + Math.sin(t * 5), '#c9a6ff'); c.shadowBlur = 0; }
+    sparks = sparks.filter(s => (s.life -= 0.035) > 0);
+    sparks.forEach(s => { s.x += s.vx; s.y += s.vy; c.globalAlpha = s.life; dot(s.x, s.y, 2.5, '#ffe29a'); });
+    c.globalAlpha = 1;
+    if (flash > 0) { ring(mx, 132, (1 - flash) * W * 0.7, 0, 7, `rgba(255,226,154,${flash})`, 6); flash -= 0.03; }
+  }
+  requestAnimationFrame(draw);
+  document.getElementById('tap').addEventListener('click', () => {
+    if (calm || !W) return;
+    for (let i = 0; i < 8 && sparks.length < 60; i++) sparks.push({ x: W / 2, y: 132, vx: Math.random() * 6 - 3, vy: -Math.random() * 4 - 1, life: 1 });
+    navigator.vibrate?.(8);
+  });
+  const lv = document.getElementById('level');
+  new MutationObserver(() => { const n = +lv.textContent; if (level && n > level && !calm) flash = 1; level = n; }).observe(lv, { childList: true });
+})();
+</script>
+<style>
+#zmap{position:relative;height:340px;margin:12px 0;border-radius:18px;border:1px solid #c99a4266;overflow:hidden;background:radial-gradient(circle at 75% 15%,#3b2a6e,transparent 55%),radial-gradient(circle at 20% 85%,#6b4a1255,transparent 50%),#0a1128}
+#zmap svg{position:absolute;inset:0;width:100%;height:100%}
+#zmap button{position:absolute;transform:translate(-50%,-50%);width:118px;min-height:0;margin:0;padding:8px 6px;border-radius:16px;border:2px solid #6577a8;background:#16234a;color:#e6edff;font:600 12px/1.3 system-ui}
+#zmap button b{display:block;font-size:24px}
+#zmap .ready{border-color:#ffe29a;box-shadow:0 0 18px #e2bd6b}
+#zmap .done{border-color:#7dffc0}
+#zmap .locked{opacity:.55}
+</style>
+<script>
+// Görsel keşif haritası: mevcut bölge butonlarını kullanır, ekonomiye dokunmaz
+(() => {
+  const list = document.getElementById('zones'), map = document.createElement('div');
+  map.id = 'zmap';
+  map.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M27 87 C80 80 85 68 72 62 S15 50 28 37 S70 25 70 13" fill="none" stroke="#e2bd6b" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/></svg>';
+  list.before(map);
+  const spots = [['desert', '⏳', 27, 85], ['harbor', '⚓', 72, 62], ['forest', '🌲', 28, 37], ['zero', '🌀', 70, 14]];
+  const nodes = spots.map(([id, icon, x, y]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.style.left = x + '%'; b.style.top = y + '%';
+    b.innerHTML = '<b></b><span></span><br><small></small>';
+    b.querySelector('b').textContent = icon;
+    b.onclick = () => {
+      const row = document.getElementById('z-' + id);
+      if (!row) return;
+      const real = row.querySelector('button');
+      if (!real.disabled) real.click(); else row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      paint();
+    };
+    map.append(b);
+    return [id, b];
+  });
+  function paint() {
+    if (!map.clientWidth) return;
+    nodes.forEach(([id, b]) => {
+      const row = document.getElementById('z-' + id);
+      if (!row) return;
+      const real = row.querySelector('button'), zone = Game.zones.find(z => z.id === id);
+      const done = real.textContent.includes('✓');
+      b.querySelector('span').textContent = zone.name;
+      b.querySelector('small').textContent = row.querySelector('small').textContent;
+      b.className = done ? 'done' : !real.disabled ? 'ready' : /🔒|Seviye/.test(real.textContent + row.querySelector('small').textContent) ? 'locked' : '';
+    });
+  }
+  setInterval(paint, 500);
+  document.getElementById('nav-map').addEventListener('click', () => setTimeout(paint, 50));
 })();
 </script>
 </body>
